@@ -1,3 +1,4 @@
+import { heritageWeeks } from './heritage-content.js';
 import { cases, listening, vocabulary, figures, readings, thinkingQuestions, grammarLessons, grammarInContext } from './enrichment-content.js';
 
 const element = (tag, text) => {
@@ -205,7 +206,7 @@ function mountLab(record, day, week) {
     () => record('Language Arts', 'Vocabulary: ' + word, 'completed'));
 
   const history = document.querySelector('#historyExercise');
-  mountMaliSpotlight(history, record);
+  mountHeritageCourse(document.querySelector('#heritageCourse'), record);
   for (let offset = 0; offset < figures.length; offset++) {
     const [name, text, clue, url] = figures[(week + offset) % figures.length];
     const card = element('details');
@@ -228,6 +229,35 @@ function mountLab(record, day, week) {
     response.append(spoken);
     history.append(card);
   }
+}
+
+function mountHeritageCourse(container, record) {
+  heritageWeeks.forEach(({ title, lens, readings, inquiry, source }, index) => {
+    const lesson = element('details');
+    lesson.append(element('summary', 'Week ' + (index + 1) + ' · ' + title), element('h4', lens));
+    for (const [heading, text] of readings) {
+      lesson.append(element('h4', heading), element('p', text));
+    }
+    const link = element('a', source[0]);
+    link.href = source[1];
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    lesson.append(link, element('p', inquiry), element('p', 'Teach it back. Use one detail and ask your listener what would make your explanation clearer. Then try again.'));
+    if (index === 1) mountMaliSpotlight(lesson, record);
+    const response = element('div');
+    const done = () => record('History', 'Heritage Week ' + (index + 1) + ': ' + title, 'completed');
+    reflection(response, ['Explain your answer using one detail.'], () => {
+      spoken.disabled = true;
+      done();
+    }, 'Save written practice');
+    const spoken = button('I gave my teach-back aloud', () => {
+      response.replaceChildren(element('p', 'Spoken practice recorded.'));
+      done();
+    });
+    response.append(spoken);
+    lesson.append(response);
+    container.append(lesson);
+  });
 }
 
 function mountMaliSpotlight(history, record) {
@@ -277,7 +307,7 @@ function mountMaliSpotlight(history, record) {
     done();
   });
   response.append(spoken);
-  history.prepend(card);
+  history.append(card);
 }
 
 function mountThinking(record, week) {
