@@ -26,3 +26,5 @@ The publishing source is the root of the main branch.
 Learning Studio includes Math Detective, Thinking Lab, and Five Thinking Questions. The hub and both student apps have separate launcher icons.
 
 Language Arts includes fifth-grade parts-of-speech reference cards and short sentence practice.
+
+Thinking Lab includes Heritage Research, an eight-week sequence of inquiry and teach-back activities with a Mansa Musa spotlight in Week 2.
