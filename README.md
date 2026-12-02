@@ -18,3 +18,5 @@ The static entry points are `/`, `/studio/`, `/closet/`, and `/parent/`. Deploy 
 5. Use the two student device shortcuts to check touchscreen operation and verify that the actual devices receive the shared activity and assignments.
 
 On iPad, open each student page in Safari, then choose **Share → Add to Home Screen → Add**. On Chromebook, open each page in Chrome, then look under **More → Cast, save, and share** for **Create shortcut** or the available install option.
+
+The publishing source is the root of the main branch.
