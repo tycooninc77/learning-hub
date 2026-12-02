@@ -1,0 +1,246 @@
+import { cases, listening, vocabulary, figures, readings, thinkingQuestions } from './enrichment-content.js';
+
+const element = (tag, text) => {
+  const node = document.createElement(tag);
+  if (text) node.textContent = text;
+  return node;
+};
+
+function button(text, action) {
+  const node = element('button', text);
+  node.type = 'button';
+  node.addEventListener('click', action);
+  return node;
+}
+
+function highlight(node, text, clue) {
+  const start = text.indexOf(clue);
+  node.replaceChildren(text.slice(0, start), element('mark', clue), text.slice(start + clue.length));
+}
+
+function choices(container, label, options, action) {
+  const group = element('fieldset');
+  group.append(element('legend', label));
+  for (const option of options) group.append(button(option, () => action(option)));
+  container.append(group);
+}
+
+function reflection(container, prompts, done, title = 'Save practice', feedback) {
+  const form = element('form');
+  const answers = prompts.map(prompt => {
+    const label = element('label', prompt);
+    const input = element('textarea');
+    input.rows = 2;
+    label.append(input);
+    form.append(label);
+    return input;
+  });
+  const submit = element('button', title);
+  const status = element('p');
+  status.setAttribute('role', 'status');
+  form.append(submit, status);
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    if (!answers.every(answer => answer.value.trim())) {
+      status.textContent = 'Add a response to each prompt first.';
+      return;
+    }
+    submit.disabled = true;
+    done();
+    status.textContent = feedback ?? 'Practice recorded. Your written answers are not uploaded.';
+  });
+  container.append(form);
+}
+
+export function mountEnrichment(record) {
+  const now = new Date();
+  const day = Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000);
+  const week = Math.floor((day + 3) / 7);
+  mountDetective(record, day);
+  mountLab(record, day, week);
+  mountThinking(record, week);
+}
+
+function mountDetective(record, day) {
+  const container = document.querySelector('#detectiveExercise');
+  const relations = cases.map(item => item.relation);
+  const operations = cases.map(item => item.operation);
+  let caseIndex = day % cases.length;
+
+  function openCase() {
+    const item = cases[caseIndex];
+    let neededCoaching = false;
+    let retry = false;
+
+    function showRound(index, explanation) {
+      const [text, clue, value] = item.examples[index];
+      const passage = element('p', text);
+      const step = element('div');
+      const status = element('p', explanation);
+      status.setAttribute('role', 'status');
+      container.replaceChildren(element('h3', ['Read the case', 'Try a reworded case', 'Solve a fresh case on your own'][index]), passage, status, step);
+
+      function incorrect(message) {
+        neededCoaching = true;
+        highlight(passage, text, clue);
+        if (index === 0) {
+          retry = true;
+          step.replaceChildren(button('Try new wording', () => showRound(1, 'Find the same relationship in this new story.')));
+        }
+        status.textContent = message;
+      }
+
+      choices(step, 'Which relationship does the story describe?', relations, relation => {
+        if (relation !== item.relation) {
+          incorrect('Read the highlighted clue. It points to ' + item.relation.toLowerCase() + '.');
+          return;
+        }
+        status.textContent = 'You found the relationship. Which operation matches it?';
+        step.replaceChildren();
+        choices(step, 'Choose an operation', operations, operation => {
+          if (operation !== item.operation) {
+            incorrect('The story shows ' + item.relation.toLowerCase() + '. Use ' + item.operation.toLowerCase() + ' for this relationship.');
+            return;
+          }
+          status.textContent = 'Now use the quantities that matter. Check that your answer makes sense in the story.';
+          const form = element('form');
+          const label = element('label', 'Your answer');
+          const input = element('input');
+          input.type = 'number';
+          input.inputMode = 'numeric';
+          input.required = true;
+          label.append(input);
+          form.append(label, element('button', 'Check answer'));
+          step.replaceChildren(form);
+          form.addEventListener('submit', event => {
+            event.preventDefault();
+            if (Number(input.value) !== value) {
+              incorrect('Look at the highlighted words. Use only the amounts needed to answer the question.');
+              return;
+            }
+            if (index !== 2) {
+              status.textContent = retry ? 'You solved the reworded case. Try one without a clue.' : 'Correct. Now see if you can use the same idea in a new story.';
+              step.replaceChildren(button('Start independent check', () => showRound(2, 'Solve this without a clue first.')));
+              return;
+            }
+            record('Math', 'Math Detective: ' + item.operation, neededCoaching ? 'needs_practice' : 'completed');
+            status.textContent = neededCoaching ? 'Case solved with coaching. Try again later for an independent check.' : 'Case solved. You found the relationship and verified it on a new problem.';
+            step.replaceChildren(button('Open another case', () => {
+              caseIndex = (caseIndex + 1) % cases.length;
+              openCase();
+            }));
+          });
+        });
+      });
+    }
+    showRound(0, 'Restate the question in your own words before choosing a relationship.');
+  }
+  openCase();
+}
+
+function mountLab(record, day, week) {
+  const [text, question, answers, correct, clue] = listening[day % listening.length];
+  const panel = document.querySelector('#listeningExercise');
+  const passage = element('p');
+  passage.hidden = true;
+  const status = element('p');
+  status.setAttribute('role', 'status');
+  const controls = element('div');
+  let coached = false;
+  let finished = false;
+  function showPassage() {
+    passage.hidden = false;
+    passage.textContent = text;
+  }
+
+  const reveal = button('Read the passage', showPassage);
+  const listen = button('Listen to the passage', () => {
+    const voice = window.speechSynthesis?.getVoices().find(voice => voice.localService && /^en\b/i.test(voice.lang));
+    if (!voice) {
+      showPassage();
+      status.textContent = 'On-device narration is unavailable. Read the passage or ask someone to read it aloud.';
+      return;
+    }
+    window.speechSynthesis.cancel();
+    const speech = new SpeechSynthesisUtterance(text);
+    speech.voice = voice;
+    speech.rate = 0.9;
+    speech.onerror = showPassage;
+    window.speechSynthesis.speak(speech);
+  });
+  panel.append(listen, reveal, passage, status, controls);
+  choices(controls, question, answers, answer => {
+    if (finished) return;
+    if (answer !== answers[correct]) {
+      coached = true;
+      passage.hidden = false;
+      highlight(passage, text, clue);
+      status.textContent = 'What does the highlighted clue suggest? Try again.';
+      return;
+    }
+    finished = true;
+    status.textContent = 'That inference fits the story. Can you remember the clue without looking?';
+    passage.hidden = true;
+    listen.disabled = true;
+    reveal.disabled = true;
+    controls.replaceChildren();
+    reflection(controls, ['Recall the clue and explain how it supports your inference.'], () =>
+      record('Language Arts', 'Listening and inference', coached ? 'needs_practice' : 'completed'),
+    'Finish listening practice', 'Practice recorded. The supporting clue was “' + clue + '.”');
+  });
+
+  const [word, definition, example, application] = vocabulary[day % vocabulary.length];
+  const previous = vocabulary[(day + vocabulary.length - 1) % vocabulary.length];
+  const vocab = document.querySelector('#vocabularyExercise');
+  const reference = element('details');
+  reference.append(element('summary', 'Check the meaning and example'), element('p', definition), element('p', example));
+  const retention = element('details');
+  retention.append(element('summary', 'Review the previous word'), element('p', 'Before reading the reference, explain “' + previous[0] + '” and use it in a new situation.'));
+  const previousReference = element('details');
+  previousReference.append(element('summary', 'Check the meaning'), element('p', previous[1]));
+  retention.append(previousReference);
+  vocab.append(element('h4', word), reference, retention);
+  reflection(vocab, ['Explain the word in your own words.', 'Use it in a new sentence.', application],
+    () => record('Language Arts', 'Vocabulary: ' + word, 'completed'));
+
+  const history = document.querySelector('#historyExercise');
+  for (let offset = 0; offset < figures.length; offset++) {
+    const [name, text, clue, url] = figures[(week + offset) % figures.length];
+    const card = element('details');
+    const passage = element('p', text);
+    const source = element('a', 'Read the source');
+    source.href = url;
+    source.target = '_blank';
+    source.rel = 'noopener noreferrer';
+    const response = element('div');
+    card.append(element('summary', name), passage, button('Highlight a supporting detail', () => highlight(passage, text, clue)), element('p', 'Summarize in five sentences or say your summary aloud. Cover the setting, what happened, why it mattered, a supporting detail, and one question.'), source, response);
+    const done = () => record('History', 'Historical figure: ' + name, 'completed');
+    reflection(response, ['Write your five-sentence summary.'], () => {
+      spoken.disabled = true;
+      done();
+    }, 'Save written practice');
+    const spoken = button('I gave my summary aloud', () => {
+      response.replaceChildren(element('p', 'Spoken practice recorded.'));
+      done();
+    });
+    response.append(spoken);
+    history.append(card);
+  }
+}
+
+function mountThinking(record, week) {
+  const select = document.querySelector('#thinkingSubject');
+  const container = document.querySelector('#thinkingExercise');
+  function render() {
+    const subject = select.value;
+    const figure = figures[week % figures.length];
+    const [text, clue] = subject === 'History' ? [figure[1], figure[2]] : readings[subject];
+    const passage = element('p', text);
+    const reference = element('details');
+    reference.append(element('summary', 'Read the passage'), passage, button('Highlight a supporting clue', () => highlight(passage, text, clue)));
+    container.replaceChildren(element('p', 'If this is review, try to remember a supporting detail before opening the passage.'), reference);
+    reflection(container, thinkingQuestions, () => record(subject, 'Five Thinking Questions', 'completed'));
+  }
+  select.addEventListener('change', render);
+  render();
+}

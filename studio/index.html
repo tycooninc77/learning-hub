@@ -249,10 +249,26 @@
     background:var(--la-soft);padding:9px 14px;border-radius:10px;font-weight:700;font-size:13.5px;
   }
   .word-count{font-family:'JetBrains Mono';font-weight:700;font-size:13px;color:var(--ink-soft);}
+  .enrichment p{line-height:1.55;margin:12px 0}
+  .enrichment fieldset{border:1px solid #c9c0d8;border-radius:12px;margin:12px 0;padding:12px}
+  .enrichment button,.enrichment select,.enrichment input{
+    font:inherit;background:white;color:var(--ink);border:1px solid #81728d;border-radius:8px;padding:8px 12px;margin:4px;
+  }
+  .enrichment button{cursor:pointer;min-height:42px}
+  .enrichment button:disabled{opacity:.6;cursor:default}
+  .enrichment details{margin:12px 0;padding:12px;background:#f5f2fa;border-radius:10px}
+  .enrichment summary{font-weight:800;cursor:pointer}
+  .enrichment label,.enrichment textarea{display:block;margin:8px 0}
+  .enrichment textarea{width:100%;font:inherit}
+  .enrichment mark{background:#ffe58a;color:#201a12;padding:1px 2px}
 </style>
+<link rel="manifest" href="./app.webmanifest">
+<link rel="icon" type="image/png" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-192.png">
 </head>
 <body><nav aria-label="Account" style="padding:12px;background:white;color:#292333;font:16px system-ui">
 <a href="../">Learning Hub</a> · <a href="../parent/">Parent Dashboard</a>
+<p style="margin:12px 0 0;font-size:1.2rem;font-weight:800">Learning Studio</p>
 <p id="accountStatus" role="status">Loading sign-in…</p>
 <form id="signIn" hidden>
 <label>Email <input name="email" type="email" autocomplete="username" required></label>
@@ -288,6 +304,9 @@
       <button class="tab-btn" data-tab="robux" style="--tab-color:#E0A400"><span class="dot"></span>Robux Budget</button>
       <button class="tab-btn" data-tab="science" style="--tab-color:#1FA98C"><span class="dot"></span>Color Lab</button>
       <button class="tab-btn" data-tab="la" style="--tab-color:#C2489A"><span class="dot"></span>Story Studio</button>
+      <button class="tab-btn" data-tab="detective" style="--tab-color:#6951a7"><span class="dot"></span>Math Detective</button>
+      <button class="tab-btn" data-tab="thinking-lab" style="--tab-color:#186f6b"><span class="dot"></span>Thinking Lab</button>
+      <button class="tab-btn" data-tab="five-questions" style="--tab-color:#334f93"><span class="dot"></span>Five Thinking Questions</button>
     </nav>
 
     <main class="page" id="pageFrame" style="--tab-color:#FF6B4A">
@@ -397,6 +416,35 @@
           <span class="word-count" id="wordCount">0 words</span>
           <span class="saved-msg" id="laSaved"></span>
         </div>
+      </section>
+      <section class="panel enrichment" id="panel-detective">
+        <h2 class="page-title">Math Detective</h2>
+        <p class="page-sub">Find the relationship in the story, then choose how to solve it.</p>
+        <div id="detectiveExercise"></div>
+      </section>
+      <section class="panel enrichment" id="panel-thinking-lab">
+        <h2 class="page-title">Thinking Lab</h2>
+        <details>
+          <summary>Listening and inference</summary>
+          <div id="listeningExercise"></div>
+        </details>
+        <details>
+          <summary>Word of the day</summary>
+          <div id="vocabularyExercise"></div>
+        </details>
+        <details>
+          <summary>Historical figures</summary>
+          <p>Explore two or three people this week.</p>
+          <div id="historyExercise"></div>
+        </details>
+      </section>
+      <section class="panel enrichment" id="panel-five-questions">
+        <h2 class="page-title">Five Thinking Questions</h2>
+        <label for="thinkingSubject">Subject</label>
+        <select id="thinkingSubject">
+          <option>History</option><option>Science</option><option>Social Studies</option><option>Literature</option>
+        </select>
+        <div id="thinkingExercise"></div>
       </section>
     </main>
   </div>

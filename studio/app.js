@@ -1,3 +1,4 @@
+import { mountEnrichment } from './enrichment.js';
 import { renderRecords, activityLabel, assignmentLabel } from "../records.js";
 import { studentId, watchRecords, saveActivity } from '../account.js';
 // ---------- browser-local storage; no Claude-specific runtime ----------
@@ -36,7 +37,6 @@ document.getElementById('importProgress').addEventListener('change',async e=>{
 // ---------- tab switching ----------
 const tabBtns = document.querySelectorAll('.tab-btn');
 const pageFrame = document.getElementById('pageFrame');
-const colors = { fluency:'#FF6B4A', fractions:'#FF6B4A', robux:'#E0A400', science:'#1FA98C', la:'#C2489A' };
 const softs  = { fluency:'#FFE4DB', fractions:'#FFE4DB', robux:'#FCEFD0', science:'#DAF3EE', la:'#F8DCF0' };
 tabBtns.forEach(btn=>{
   btn.addEventListener('click', ()=>{
@@ -45,7 +45,7 @@ tabBtns.forEach(btn=>{
     document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
     const id = btn.dataset.tab;
     document.getElementById('panel-'+id).classList.add('active');
-    pageFrame.style.setProperty('--tab-color', colors[id]);
+    pageFrame.style.setProperty('--tab-color', btn.style.getPropertyValue('--tab-color'));
     document.querySelector('.big-question') && null;
   });
 });
@@ -480,3 +480,5 @@ for (const [name, id, label] of [
     list.textContent = 'Could not load records. Reload to try again.';
   });
 }
+
+mountEnrichment(recordProgress);
