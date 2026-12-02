@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Her Closet</title>
+<style>
+  :root{
+    --paper:#FBF3EF;
+    --card:#FFFFFF;
+    --ink:#332B3D;
+    --ink-soft:#7A7086;
+    --tops:#E8735A;    --tops-soft:#FBE2DC;
+    --bottoms:#4C6FA0; --bottoms-soft:#DCE6F2;
+    --shoes:#D9A441;   --shoes-soft:#F7E9CC;
+    --fav:#C9578F;     --fav-soft:#F7DDE9;
+    --border:#EADDD3;
+    --radius:20px;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;font-family:'Nunito',sans-serif;color:var(--ink);
+    background:
+      radial-gradient(ellipse at top right, rgba(232,115,90,0.07), transparent 45%),
+      radial-gradient(ellipse at bottom left, rgba(76,111,160,0.07), transparent 45%),
+      var(--paper);
+    min-height:100vh;
+  }
+  .wrap{max-width:1000px;margin:0 auto;padding:22px 16px 60px;}
+  header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:18px;}
+  header h1{font-family:'Quicksand',sans-serif;font-weight:800;font-size:clamp(24px,4vw,32px);margin:0;}
+  header h1 span{color:var(--tops);}
+  .count-badge{font-family:'JetBrains Mono';font-weight:600;font-size:13px;color:var(--ink-soft);background:var(--card);border:2px solid var(--border);border-radius:999px;padding:7px 14px;}
+
+  nav.maintabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;}
+  .maintab{
+    font-family:'Quicksand';font-weight:700;font-size:14.5px;
+    background:var(--card);border:2px solid var(--border);border-radius:14px;
+    padding:11px 18px;cursor:pointer;color:var(--ink-soft);
+    transition:all .15s ease;
+  }
+  .maintab.active{background:var(--ink);color:#fff;border-color:var(--ink);}
+
+  .view{display:none;}
+  .view.active{display:block;animation:fade .25s ease;}
+  @keyframes fade{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:translateY(0);}}
+
+  .chip-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px;}
+  .chip{
+    font-family:'Quicksand';font-weight:700;font-size:13.5px;
+    background:var(--card);border:2px solid var(--border);border-radius:999px;
+    padding:8px 16px;cursor:pointer;color:var(--ink-soft);
+  }
+  .chip.active{color:#fff;}
+  .chip.active[data-cat="Tops"]{background:var(--tops);border-color:var(--tops);}
+  .chip.active[data-cat="Bottoms"]{background:var(--bottoms);border-color:var(--bottoms);}
+  .chip.active[data-cat="Shoes"]{background:var(--shoes);border-color:var(--shoes);}
+  .chip.active[data-cat="All"]{background:var(--ink);border-color:var(--ink);}
+
+  .add-card{
+    background:var(--card);border:2px dashed var(--border);border-radius:var(--radius);
+    padding:20px;margin-bottom:22px;
+  }
+  .add-row{display:flex;gap:12px;flex-wrap:wrap;align-items:center;}
+  input[type=file]{font-family:'Nunito';font-weight:700;font-size:13px;}
+  select, input[type=text]{
+    font-family:'Nunito';font-weight:700;padding:9px 12px;border-radius:10px;
+    border:2px solid var(--border);background:#fff;font-size:14px;
+  }
+  button.action{
+    font-family:'Quicksand';font-weight:700;font-size:14.5px;
+    background:var(--tops);color:#fff;border:none;border-radius:12px;
+    padding:11px 20px;cursor:pointer;box-shadow:0 3px 0 rgba(0,0,0,0.12);
+  }
+  button.action:active{transform:translateY(2px);box-shadow:none;}
+  button.ghost{background:#fff;color:var(--ink);border:2px solid var(--border);box-shadow:none;}
+  .add-preview{margin-top:12px;display:flex;gap:10px;flex-wrap:wrap;}
+  .add-preview img{width:70px;height:70px;object-fit:cover;border-radius:10px;border:2px solid var(--border);}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:16px;}
+  .polaroid{
+    background:#fff;border-radius:14px;padding:8px 8px 12px;box-shadow:0 4px 10px rgba(51,43,61,0.08);
+    position:relative;cursor:pointer;transition:transform .15s ease;
+  }
+  .polaroid:hover{transform:translateY(-3px);}
+  .polaroid img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:9px;display:block;}
+  .polaroid .cat-dot{position:absolute;top:14px;left:14px;width:10px;height:10px;border-radius:50%;box-shadow:0 0 0 2px #fff;}
+  .polaroid .fav-star{position:absolute;top:10px;right:10px;font-size:20px;cursor:pointer;filter:drop-shadow(0 1px 1px rgba(0,0,0,0.25));}
+  .polaroid .meta{font-family:'JetBrains Mono';font-size:10.5px;color:var(--ink-soft);text-align:center;margin-top:6px;}
+  .empty-msg{color:var(--ink-soft);font-weight:700;padding:30px;text-align:center;}
+
+  /* Get Dressed */
+  .stage{background:var(--card);border-radius:var(--radius);padding:28px;text-align:center;box-shadow:0 4px 12px rgba(51,43,61,0.06);}
+  .outfit-row{display:flex;gap:18px;justify-content:center;flex-wrap:wrap;margin:20px 0;}
+  .outfit-slot{width:150px;}
+  .outfit-slot img{width:150px;height:150px;object-fit:cover;border-radius:14px;border:3px solid var(--border);}
+  .outfit-slot .slot-label{font-family:'JetBrains Mono';font-size:11px;color:var(--ink-soft);margin-top:6px;}
+  .outfit-slot.empty{width:150px;height:150px;border:3px dashed var(--border);border-radius:14px;display:flex;align-items:center;justify-content:center;color:var(--ink-soft);font-weight:700;font-size:13px;}
+  .action-row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:10px;}
+
+  .rediscover{margin-top:26px;}
+  .rediscover h3{font-family:'Quicksand';font-size:16px;color:var(--ink-soft);margin:0 0 10px;}
+  .rediscover-strip{display:flex;gap:12px;overflow-x:auto;padding-bottom:6px;}
+  .rediscover-strip img{width:80px;height:80px;object-fit:cover;border-radius:10px;border:2px solid var(--border);flex-shrink:0;}
+
+  /* Curate */
+  .curate-col h4{font-family:'Quicksand';font-size:14px;margin:0 0 8px;}
+  .curate-scroll{display:flex;gap:10px;overflow-x:auto;padding-bottom:8px;margin-bottom:16px;}
+  .curate-item{width:74px;height:74px;border-radius:10px;object-fit:cover;flex-shrink:0;cursor:pointer;border:3px solid transparent;opacity:.7;}
+  .curate-item.selected{border-color:var(--tops);opacity:1;}
+
+  .settings-row{display:flex;gap:10px;margin-top:30px;flex-wrap:wrap;}
+  .saved-msg{font-size:13px;color:var(--ink-soft);font-weight:700;align-self:center;}
+</style>
+</head>
+<body><nav aria-label="Account" style="padding:12px;background:white;color:#292333;font:16px system-ui">
+<a href="../">Learning Hub</a> · <a href="../parent/">Parent Dashboard</a>
+<p id="accountStatus" role="status">Loading sign-in…</p>
+<form id="signIn" hidden>
+<label>Email <input name="email" type="email" autocomplete="username" required></label>
+<label>Password <input name="password" type="password" autocomplete="current-password" required></label>
+<button type="submit">Sign in</button>
+</form><button id="signOut" hidden>Sign out</button>
+<noscript>Enable JavaScript to sign in.</noscript>
+</nav>
+<div id="appContent" hidden><p style="text-align:center">Closet photos and outfits are stored on this device. Use backups to move them between devices.</p>
+<div class="wrap">
+  <header>
+    <h1>Her <span>Closet</span></h1>
+    <div class="count-badge" id="countBadge">0 items</div>
+  </header>
+
+  <nav class="maintabs">
+    <button class="maintab" data-view="closet">My Closet</button>
+    <button class="maintab" data-view="dress">Get Dressed</button>
+    <button class="maintab" data-view="curate">Style It Myself</button>
+    <button class="maintab" data-view="favorites">Favorites</button>
+  </nav>
+
+  <!-- CLOSET -->
+  <section class="view" id="view-closet">
+    <div class="add-card">
+      <div class="add-row">
+        <input type="file" id="fileInput" accept="image/*" multiple>
+        <select id="catSelect">
+          <option value="Tops">Top</option>
+          <option value="Bottoms">Bottom</option>
+          <option value="Shoes">Shoes</option>
+        </select>
+        <button class="action" id="addBtn">Add to Closet</button>
+        <span class="saved-msg" id="addMsg"></span>
+      </div>
+      <div class="add-preview" id="addPreview"></div>
+    </div>
+
+    <div class="chip-row" id="catChips">
+      <div class="chip active" data-cat="All">All</div>
+      <div class="chip" data-cat="Tops">Tops</div>
+      <div class="chip" data-cat="Bottoms">Bottoms</div>
+      <div class="chip" data-cat="Shoes">Shoes</div>
+    </div>
+
+    <div class="grid" id="closetGrid"></div>
+
+    <div class="rediscover">
+      <h3>Haven't been worn in a while</h3>
+      <div class="rediscover-strip" id="rediscoverStrip"></div>
+    </div>
+
+    <div class="settings-row">
+      <button class="action ghost" id="exportBtn">Export / Backup Closet</button>
+      <label class="action ghost" style="cursor:pointer;">Import Closet<input type="file" id="importInput" accept=".json" style="display:none;"></label>
+      <span class="saved-msg" id="ioMsg"></span>
+    </div>
+  </section>
+
+  <!-- GET DRESSED -->
+  <section class="view" id="view-dress">
+    <div class="stage">
+      <p style="color:var(--ink-soft);font-weight:700;margin:0 0 4px;">Items worn less recently show up more often.</p>
+      <button class="action" id="surpriseBtn">✨ Surprise Me</button>
+      <div class="outfit-row" id="outfitRow"></div>
+      <div class="action-row" id="dressActions" style="display:none;">
+        <button class="action" id="wearBtn">I'm Wearing This Today</button>
+        <button class="action ghost" id="shuffleBtn">Shuffle Again</button>
+        <button class="action ghost" id="favOutfitBtn">Save as Favorite Outfit</button>
+      </div>
+      <p class="saved-msg" id="dressMsg"></p>
+    </div>
+  </section>
+
+  <!-- CURATE -->
+  <section class="view" id="view-curate">
+    <div class="stage" style="text-align:left;">
+      <div class="curate-col">
+        <h4 style="color:var(--tops);">Tops</h4>
+        <div class="curate-scroll" id="curateTops"></div>
+      </div>
+      <div class="curate-col">
+        <h4 style="color:var(--bottoms);">Bottoms</h4>
+        <div class="curate-scroll" id="curateBottoms"></div>
+      </div>
+      <div class="curate-col">
+        <h4 style="color:var(--shoes);">Shoes</h4>
+        <div class="curate-scroll" id="curateShoes"></div>
+      </div>
+      <div class="outfit-row" id="curateOutfitRow"></div>
+      <div class="action-row" id="curateActions" style="display:none;">
+        <button class="action" id="curateWearBtn">I'm Wearing This Today</button>
+        <button class="action ghost" id="curateFavBtn">Save as Favorite Outfit</button>
+      </div>
+      <p class="saved-msg" id="curateMsg"></p>
+    </div>
+  </section>
+
+  <!-- FAVORITES -->
+  <section class="view" id="view-favorites">
+    <h3 style="font-family:'Quicksand';color:var(--fav);">Favorite Pieces</h3>
+    <div class="grid" id="favItemsGrid"></div>
+    <h3 style="font-family:'Quicksand';color:var(--fav);margin-top:26px;">Favorite Outfits</h3>
+    <div id="favOutfitsList"></div>
+  </section>
+</div>
+
+</div>
+<script type="module" src="../account.js"></script>
+</body>
+</html>

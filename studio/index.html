@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Learning Studio</title>
+<style>
+  :root{
+    --paper:#F8F4EC;
+    --paper-dark:#EFE8D8;
+    --ink:#2B2438;
+    --ink-soft:#6B6178;
+    --math:#FF6B4A;
+    --math-soft:#FFE4DB;
+    --science:#1FA98C;
+    --science-soft:#DAF3EE;
+    --la:#C2489A;
+    --la-soft:#F8DCF0;
+    --binding:#D8CEB8;
+    --white:#FFFFFF;
+    --radius:18px;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:
+      radial-gradient(ellipse at top left, rgba(255,107,74,0.06), transparent 45%),
+      radial-gradient(ellipse at bottom right, rgba(31,169,140,0.06), transparent 45%),
+      var(--paper);
+    font-family:'Nunito', sans-serif;
+    color:var(--ink);
+    min-height:100vh;
+  }
+  .wrap{max-width:1100px;margin:0 auto;padding:20px 16px 60px;}
+
+  header{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:6px 4px 18px;
+    flex-wrap:wrap;gap:10px;
+  }
+  header h1{
+    font-family:'Baloo 2',sans-serif;
+    font-weight:800;
+    font-size:clamp(24px,4vw,34px);
+    margin:0;
+    letter-spacing:-0.5px;
+  }
+  header h1 span{color:var(--math);}
+  .streak-badge{
+    background:var(--white);
+    border:2px solid var(--binding);
+    border-radius:999px;
+    padding:8px 16px;
+    font-family:'JetBrains Mono',monospace;
+    font-weight:700;
+    font-size:14px;
+    display:flex;align-items:center;gap:8px;
+    box-shadow:0 2px 0 var(--binding);
+  }
+
+  .layout{display:flex;gap:0;align-items:flex-start;}
+
+  nav.tabs{
+    display:flex;flex-direction:column;
+    gap:10px;
+    width:150px;flex-shrink:0;
+    padding-top:8px;
+  }
+  @media (max-width:720px){
+    .layout{flex-direction:column;}
+    nav.tabs{flex-direction:row;flex-wrap:wrap;width:100%;}
+  }
+  .tab-btn{
+    font-family:'Baloo 2',sans-serif;
+    font-weight:700;
+    font-size:15px;
+    text-align:left;
+    background:var(--white);
+    color:var(--ink-soft);
+    border:2px solid var(--binding);
+    border-right:none;
+    border-radius:14px 0 0 14px;
+    padding:14px 14px;
+    cursor:pointer;
+    position:relative;
+    transform:translateX(6px);
+    transition:transform .18s ease, background .18s ease, color .18s ease;
+    display:flex;align-items:center;gap:8px;
+  }
+  @media (max-width:720px){
+    .tab-btn{border-radius:14px;border-right:2px solid var(--binding);transform:none;flex:1 1 auto;justify-content:center;}
+  }
+  .tab-btn .dot{width:9px;height:9px;border-radius:50%;background:var(--tab-color,var(--ink-soft));flex-shrink:0;}
+  .tab-btn:hover{transform:translateX(0px);}
+  .tab-btn.active{
+    background:var(--tab-color);
+    color:var(--white);
+    border-color:var(--tab-color);
+    transform:translateX(0px);
+    box-shadow:-3px 3px 0 rgba(43,36,56,0.12);
+  }
+  .tab-btn.active .dot{background:var(--white);}
+
+  main.page{
+    flex:1;
+    background:var(--white);
+    border:2px solid var(--binding);
+    border-radius:0 var(--radius) var(--radius) var(--radius);
+    min-height:520px;
+    padding:28px 30px 34px;
+    box-shadow:0 6px 0 var(--binding);
+    position:relative;
+    overflow:hidden;
+  }
+  @media (max-width:720px){ main.page{ border-radius:var(--radius); } }
+  main.page::before{
+    content:"";position:absolute;top:0;left:0;right:0;height:6px;
+    background:var(--tab-color,var(--math));
+  }
+  section.panel{display:none;animation:fade .25s ease;}
+  section.panel.active{display:block;}
+  @keyframes fade{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:translateY(0);}}
+
+  h2.page-title{
+    font-family:'Baloo 2',sans-serif;font-weight:800;font-size:26px;
+    margin:2px 0 4px;color:var(--tab-color);
+  }
+  p.page-sub{color:var(--ink-soft);margin:0 0 22px;font-weight:600;font-size:14px;}
+
+  .big-question{
+    background:var(--tab-soft,var(--math-soft));
+    border-radius:14px;padding:14px 18px;margin-bottom:22px;
+    font-weight:700;
+  }
+  .big-question small{display:block;font-family:'JetBrains Mono',monospace;font-weight:700;font-size:11px;letter-spacing:1px;color:var(--tab-color);margin-bottom:4px;}
+
+  button.action{
+    font-family:'Baloo 2',sans-serif;font-weight:700;font-size:15px;
+    background:var(--tab-color,var(--math));color:#fff;border:none;
+    border-radius:12px;padding:11px 22px;cursor:pointer;
+    box-shadow:0 3px 0 rgba(0,0,0,0.15);
+    transition:transform .1s ease;
+  }
+  button.action:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,0.15);}
+  button.ghost{
+    background:var(--white);color:var(--tab-color);border:2px solid var(--tab-color);
+    box-shadow:none;
+  }
+
+  /* ---- Fluency ---- */
+  .fluency-row{display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin-bottom:18px;}
+  select.fam{
+    font-family:'Nunito';font-weight:700;padding:10px 14px;border-radius:10px;
+    border:2px solid var(--binding);background:var(--white);font-size:14px;
+  }
+  .timer-display{
+    font-family:'JetBrains Mono';font-weight:700;font-size:22px;
+    background:var(--math-soft);padding:8px 16px;border-radius:10px;
+  }
+  .card-stage{
+    background:var(--paper-dark);border-radius:18px;padding:34px;text-align:center;
+    margin-bottom:16px;
+  }
+  .problem{font-family:'JetBrains Mono';font-weight:700;font-size:48px;margin-bottom:18px;}
+  .frac-box{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;font-size:0.62em;margin:0 12px;}
+  .frac-box .fnum, .frac-box .fden{line-height:1.15;}
+  .frac-box .fline{width:100%;height:4px;background:currentColor;margin:3px 0;border-radius:2px;}
+  input.answer{
+    font-family:'JetBrains Mono';font-size:26px;font-weight:700;text-align:center;
+    width:120px;padding:10px;border-radius:10px;border:2px solid var(--binding);
+  }
+  .frac-answer{display:none;flex-direction:column;align-items:center;gap:6px;margin:0 auto;width:120px;}
+  .frac-answer input.answer{width:100px;font-size:22px;}
+  .frac-answer .fa-line{width:80px;height:4px;background:var(--ink);border-radius:2px;}
+  .action-row{display:flex;gap:12px;justify-content:center;margin-top:6px;}
+  .hint{color:var(--ink-soft);font-weight:700;font-size:13px;margin-top:10px;}
+  .feedback{min-height:26px;font-weight:700;margin-top:10px;}
+  .feedback.good{color:var(--science);}
+  .feedback.bad{color:var(--math);}
+  .tier-row{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap;}
+  .tier-chip{
+    flex:1;min-width:110px;text-align:center;padding:12px 8px;border-radius:12px;
+    font-family:'Baloo 2';font-weight:700;font-size:13px;border:2px solid var(--binding);
+  }
+  .tier-chip.bronze{background:#F3E3CE;}
+  .tier-chip.silver{background:#E7E7EE;}
+  .tier-chip.gold{background:#FCE9AE;}
+  .log-strip{display:flex;gap:6px;margin-top:16px;flex-wrap:wrap;}
+  .log-day{
+    font-family:'JetBrains Mono';font-size:11px;font-weight:700;
+    padding:6px 10px;border-radius:8px;background:var(--paper-dark);
+  }
+
+  /* ---- Fractions ---- */
+  .frac-layout{display:flex;gap:24px;flex-wrap:wrap;}
+  .palette{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;}
+  .swatch{
+    width:34px;height:34px;border-radius:9px;cursor:pointer;border:3px solid transparent;
+  }
+  .swatch.selected{border-color:var(--ink);transform:scale(1.08);}
+  .pixel-grid{
+    display:grid;grid-template-columns:repeat(8,32px);grid-template-rows:repeat(8,32px);
+    gap:2px;background:var(--binding);padding:4px;border-radius:10px;user-select:none;
+  }
+  .pixel{width:32px;height:32px;background:var(--white);border-radius:3px;cursor:pointer;}
+  .frac-stats{flex:1;min-width:220px;}
+  .frac-stat-row{
+    display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;margin-bottom:8px;
+    font-family:'JetBrains Mono';font-weight:700;font-size:14px;background:var(--paper-dark);
+  }
+  .frac-stat-row .sw{width:16px;height:16px;border-radius:4px;flex-shrink:0;}
+
+  /* ---- Robux ---- */
+  .budget-input{
+    font-family:'JetBrains Mono';font-weight:700;font-size:20px;padding:10px 14px;
+    border-radius:10px;border:2px solid var(--binding);width:140px;
+  }
+  .item-card{
+    display:flex;align-items:center;justify-content:space-between;gap:12px;
+    background:var(--paper-dark);border-radius:14px;padding:14px 18px;margin-bottom:10px;
+  }
+  .item-card label{font-weight:700;display:flex;align-items:center;gap:10px;cursor:pointer;}
+  .item-price{font-family:'JetBrains Mono';font-weight:700;}
+  .discount-tag{background:var(--science);color:#fff;font-size:11px;font-weight:800;padding:3px 8px;border-radius:6px;margin-left:6px;}
+  .totals{
+    margin-top:18px;background:var(--la-soft);border-radius:14px;padding:16px 20px;
+    font-family:'JetBrains Mono';font-weight:700;
+  }
+  .totals .line{display:flex;justify-content:space-between;margin-bottom:6px;}
+  .totals .warn{color:var(--math);font-family:'Nunito';font-weight:800;margin-top:8px;}
+
+  /* ---- Science ---- */
+  .mix-row{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:20px;}
+  .mix-pick{display:flex;gap:8px;}
+  .mix-swatch{width:46px;height:46px;border-radius:12px;cursor:pointer;border:3px solid transparent;}
+  .mix-swatch.selected{border-color:var(--ink);}
+  .plus-eq{font-family:'Baloo 2';font-weight:800;font-size:22px;color:var(--ink-soft);}
+  .mix-result{width:90px;height:90px;border-radius:16px;box-shadow:inset 0 0 0 2px rgba(0,0,0,0.08);}
+  textarea{
+    width:100%;font-family:'Nunito';font-size:15px;border-radius:12px;
+    border:2px solid var(--binding);padding:14px;resize:vertical;
+  }
+  .save-row{display:flex;align-items:center;gap:12px;margin-top:10px;}
+  .saved-msg{font-size:13px;color:var(--ink-soft);font-weight:700;}
+
+  /* ---- LA ---- */
+  .prompts{list-style:none;padding:0;margin:0 0 16px;display:flex;flex-direction:column;gap:6px;}
+  .prompts li{
+    background:var(--la-soft);padding:9px 14px;border-radius:10px;font-weight:700;font-size:13.5px;
+  }
+  .word-count{font-family:'JetBrains Mono';font-weight:700;font-size:13px;color:var(--ink-soft);}
+</style>
+</head>
+<body><nav aria-label="Account" style="padding:12px;background:white;color:#292333;font:16px system-ui">
+<a href="../">Learning Hub</a> · <a href="../parent/">Parent Dashboard</a>
+<p id="accountStatus" role="status">Loading sign-in…</p>
+<form id="signIn" hidden>
+<label>Email <input name="email" type="email" autocomplete="username" required></label>
+<label>Password <input name="password" type="password" autocomplete="current-password" required></label>
+<button type="submit">Sign in</button>
+</form><button id="signOut" hidden>Sign out</button>
+<noscript>Enable JavaScript to sign in.</noscript>
+</nav>
+<div id="appContent" hidden>
+<section style="padding:12px;background:white;color:#292333">
+<details><summary>Shared progress and assignments</summary>
+<p id="syncStatus" role="status">Checking for pending progress…</p>
+<button id="retrySync" type="button">Retry sync</button>
+<h2>Recent activity</h2><ul id="recentActivity"></ul>
+<h2>Assignments</h2><ul id="assignments"></ul>
+<p>Activity results sync. Drafts and their backups stay on this device.</p>
+</details></section>
+<div class="wrap">
+  <header>
+    <h1>My Learning <span>Studio</span></h1>
+    <div class="streak-badge">🔥 <span id="streakDisplay">Streak: —</span></div>
+  </header>
+
+  <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:15px">
+    <button id="exportProgress" type="button">Export learning backup</button>
+    <label style="cursor:pointer">Import learning backup <input id="importProgress" type="file" accept=".json,application/json" style="max-width:220px"></label>
+    <span id="backupStatus" role="status" aria-live="polite"></span>
+  </div>
+  <div class="layout">
+    <nav class="tabs">
+      <button class="tab-btn" data-tab="fluency" style="--tab-color:#FF6B4A"><span class="dot"></span>Fact Drill</button>
+      <button class="tab-btn" data-tab="fractions" style="--tab-color:#FF6B4A"><span class="dot"></span>Pixel Fractions</button>
+      <button class="tab-btn" data-tab="robux" style="--tab-color:#E0A400"><span class="dot"></span>Robux Budget</button>
+      <button class="tab-btn" data-tab="science" style="--tab-color:#1FA98C"><span class="dot"></span>Color Lab</button>
+      <button class="tab-btn" data-tab="la" style="--tab-color:#C2489A"><span class="dot"></span>Story Studio</button>
+    </nav>
+
+    <main class="page" id="pageFrame" style="--tab-color:#FF6B4A">
+      <!-- FLUENCY -->
+      <section class="panel" id="panel-fluency">
+        <h2 class="page-title">Fact Drill — Streak Challenge</h2>
+        <p class="page-sub">Daily · fast rounds · get quicker, not just correct</p>
+        <div class="fluency-row">
+          <select class="fam" id="famSelect">
+            <option value="7">×7 / ÷7</option>
+            <option value="2">×2 / ÷2</option>
+            <option value="3">×3 / ÷3</option>
+            <option value="4">×4 / ÷4</option>
+            <option value="5">×5 / ÷5</option>
+            <option value="6">×6 / ÷6</option>
+            <option value="8">×8 / ÷8</option>
+            <option value="9">×9 / ÷9</option>
+            <option value="12">×12 / ÷12</option>
+            <option value="frac">Fraction Reduction</option>
+          </select>
+          <button class="action" id="startBtn">Start Round (15)</button>
+          <button class="action ghost" id="stopBtn" style="display:none;">Stop</button>
+          <div class="timer-display" id="timerDisplay">0:00</div>
+        </div>
+        <div class="card-stage" id="cardStage">
+          <div class="problem" id="problemText">Press Start!</div>
+          <input class="answer" id="answerInput" type="number" inputmode="numeric" disabled>
+          <div class="frac-answer" id="fracAnswer">
+            <input class="answer" id="fracNumInput" type="number" inputmode="numeric" placeholder="num">
+            <div class="fa-line"></div>
+            <input class="answer" id="fracDenInput" type="number" inputmode="numeric" placeholder="den">
+          </div>
+          <div class="feedback" id="feedback"></div>
+          <div class="hint" id="modeHint" style="display:none;">Type the fraction in lowest terms — fill both boxes, then press Enter.</div>
+        </div>
+        <div class="tier-row">
+          <div class="tier-chip bronze">🥉 Bronze<br>finish it</div>
+          <div class="tier-chip silver">🥈 Silver<br>under 3:00</div>
+          <div class="tier-chip gold">🥇 Gold<br>under 1:30, no misses</div>
+        </div>
+        <div class="log-strip" id="logStrip"></div>
+      </section>
+
+      <!-- FRACTIONS -->
+      <section class="panel" id="panel-fractions">
+        <h2 class="page-title">Pixel Fractions</h2>
+        <p class="page-sub">40 min · paint the grid, watch the fractions update live</p>
+        <div class="big-question"><small>BIG QUESTION</small>How can a picture show a fraction?</div>
+        <div class="frac-layout">
+          <div>
+            <div class="palette" id="palette"></div>
+            <div class="pixel-grid" id="pixelGrid"></div>
+            <div style="margin-top:12px;"><button class="action ghost" id="clearGrid">Clear grid</button></div>
+          </div>
+          <div class="frac-stats">
+            <div id="statsBody"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ROBUX -->
+      <section class="panel" id="panel-robux">
+        <h2 class="page-title">The Robux Budget</h2>
+        <p class="page-sub">40 min · plan a real purchase, watch the math update live</p>
+        <div class="big-question" style="background:#FCEFD0;"><small style="color:#E0A400">BIG QUESTION</small>You have a budget. What's the smartest way to spend it?</div>
+        <label style="font-weight:800;">Budget: <input class="budget-input" id="budgetInput" type="number" value="800"> Robux</label>
+        <div style="margin-top:18px;">
+          <div class="item-card"><label><input type="checkbox" class="itemChk" data-price="350" data-name="Item A"> Item A</label><span class="item-price">350</span></div>
+          <div class="item-card"><label><input type="checkbox" class="itemChk" data-price="275" data-name="Item B"> Item B</label><span class="item-price">275</span></div>
+          <div class="item-card"><label><input type="checkbox" class="itemChk" data-price="420" data-name="Item C" data-discount="0.2"> Item C <span class="discount-tag">20% OFF today</span></label><span class="item-price" id="itemCPrice">336 <s style="opacity:.5;font-size:12px;">420</s></span></div>
+        </div>
+        <div class="totals" id="robuxTotals"></div>
+      </section>
+
+      <!-- SCIENCE -->
+      <section class="panel" id="panel-science">
+        <h2 class="page-title">Color Lab</h2>
+        <p class="page-sub">Companion to the real experiment — mix on screen, then check it with real paint or light</p>
+        <div class="big-question" style="background:var(--science-soft);"><small style="color:var(--science)">BIG QUESTION</small>Why do colors mix the way they do?</div>
+        <div class="mix-row">
+          <div class="mix-pick" id="mixPickA"></div>
+          <span class="plus-eq">+</span>
+          <div class="mix-pick" id="mixPickB"></div>
+          <span class="plus-eq">=</span>
+          <div class="mix-result" id="mixResult" style="background:#eee;"></div>
+        </div>
+        <p style="font-weight:700;color:var(--ink-soft);" id="mixLabel">Pick two colors above.</p>
+        <div style="margin-top:18px;">
+          <label style="font-weight:800;display:block;margin-bottom:8px;">Lab notebook — what did you notice with the real experiment?</label>
+          <textarea id="scienceJournal" rows="4" placeholder="What surprised you? What's your question for next time?"></textarea>
+          <div class="save-row"><button class="action" id="saveScience" style="--tab-color:#1FA98C">Save notes</button><span class="saved-msg" id="scienceSaved"></span></div>
+        </div>
+      </section>
+
+      <!-- LA -->
+      <section class="panel" id="panel-la">
+        <h2 class="page-title">Story Studio</h2>
+        <p class="page-sub">40 min · write something you could picture drawing or animating later</p>
+        <ul class="prompts">
+          <li>Who's the character, and what do they want?</li>
+          <li>Where does it take place — could you picture drawing this?</li>
+          <li>What's the one moment this piece is really about?</li>
+        </ul>
+        <textarea id="laText" rows="12" placeholder="Start writing here..."></textarea>
+        <div class="save-row">
+          <button class="action" id="saveLA" style="--tab-color:#C2489A">Save draft</button>
+          <span class="word-count" id="wordCount">0 words</span>
+          <span class="saved-msg" id="laSaved"></span>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+</div>
+<script type="module" src="../account.js"></script>
+</body>
+</html>
