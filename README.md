@@ -20,3 +20,7 @@ The static entry points are `/`, `/studio/`, `/closet/`, and `/parent/`. Deploy 
 On iPad, open each student page in Safari, then choose **Share → Add to Home Screen → Add**. On Chromebook, open each page in Chrome, then look under **More → Cast, save, and share** for **Create shortcut** or the available install option.
 
 The publishing source is the root of the main branch.
+
+## Enrichment activities
+
+Learning Studio includes Math Detective, Thinking Lab, and Five Thinking Questions. The hub and both student apps have separate launcher icons.
