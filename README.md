@@ -24,3 +24,5 @@ The publishing source is the root of the main branch.
 ## Enrichment activities
 
 Learning Studio includes Math Detective, Thinking Lab, and Five Thinking Questions. The hub and both student apps have separate launcher icons.
+
+Language Arts includes fifth-grade parts-of-speech reference cards and short sentence practice.
