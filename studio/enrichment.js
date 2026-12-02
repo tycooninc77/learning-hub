@@ -1,4 +1,4 @@
-import { cases, listening, vocabulary, figures, readings, thinkingQuestions } from './enrichment-content.js';
+import { cases, listening, vocabulary, figures, readings, thinkingQuestions, grammarLessons, grammarInContext } from './enrichment-content.js';
 
 const element = (tag, text) => {
   const node = document.createElement(tag);
@@ -59,6 +59,7 @@ export function mountEnrichment(record) {
   mountDetective(record, day);
   mountLab(record, day, week);
   mountThinking(record, week);
+  mountGrammar(record, day);
 }
 
 function mountDetective(record, day) {
@@ -243,4 +244,63 @@ function mountThinking(record, week) {
   }
   select.addEventListener('change', render);
   render();
+}
+
+function markedSentence(sentence) {
+  const [before, word, after] = sentence.split(/[\[\]]/);
+  const line = element('p');
+  line.append(before, element('mark', word), after);
+  return line;
+}
+
+function mountGrammar(record, day) {
+  const review = document.querySelector('#grammarReview');
+  const practice = document.querySelector('#grammarPractice');
+  const labels = grammarLessons.map(([part]) => part);
+  for (const [part, definition, sentence, explanation] of grammarLessons) {
+    const card = element('details');
+    card.append(element('summary', part), element('p', definition), markedSentence(sentence), element('p', explanation));
+    review.append(card);
+  }
+
+  const practiceSentences = grammarLessons.map(([part, , , , sentence, explanation]) => [part, sentence, explanation]);
+  const rounds = [practiceSentences, grammarInContext];
+  for (const [index, title] of ['Start a refresher round', 'Try words in context'].entries()) {
+    document.querySelector('#grammarModes').append(button(title, () => startRound(rounds[index], title)));
+  }
+
+  function startRound(bank, title) {
+    const start = day % bank.length;
+    const questions = [...bank.slice(start), ...bank.slice(0, start)].slice(0, 6);
+    let correct = 0;
+    function showQuestion(index) {
+      const [part, sentence, explanation] = questions[index];
+      const options = element('div');
+      const feedback = element('p');
+      feedback.setAttribute('role', 'status');
+      const heading = element('h3', 'Question ' + (index + 1) + ' of ' + questions.length);
+      heading.tabIndex = -1;
+      practice.replaceChildren(heading, markedSentence(sentence), options, feedback);
+      heading.focus();
+      choices(options, 'What job is the highlighted word doing?', labels, answer => {
+        if (answer === part) correct += 1;
+        feedback.textContent = (answer === part ? 'Correct. ' : 'This word is a ' + part.toLowerCase() + ' here. ') + explanation;
+        const next = button(index + 1 < questions.length ? 'Next sentence' : 'See results', () => {
+          if (index + 1 < questions.length) {
+            showQuestion(index + 1);
+            return;
+          }
+          const summary = element('h3', 'You got ' + correct + ' of ' + questions.length + ' right.');
+          summary.tabIndex = -1;
+          practice.replaceChildren(summary, button('Practice again', () => startRound(bank, title)));
+          record('Language Arts', title === 'Start a refresher round' ? 'Parts of speech refresher' : 'Parts of speech in context',
+            correct >= 5 ? 'completed' : 'needs_practice');
+          summary.focus();
+        });
+        options.replaceChildren(next);
+        next.focus();
+      });
+    }
+    showQuestion(0);
+  }
 }

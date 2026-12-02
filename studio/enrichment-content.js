@@ -68,3 +68,27 @@ export const thinkingQuestions = [
   'What is another explanation or viewpoint?',
   'Where could you use this idea again?',
 ];
+
+export const grammarLessons = [
+  ['Noun', 'Names a person, place, thing, or idea.', 'The [library] closes at six.', 'Library names a place.', 'Her [patience] helped the team.', 'Patience names a quality, which is an idea.'],
+  ['Pronoun', 'Takes the place of a noun or noun phrase.', '[They] planted carrots after school.', 'They stands in for the people who planted carrots.', 'When Nora found the key, [she] opened the gate.', 'She refers back to Nora.'],
+  ['Verb', 'Shows an action or a state of being.', 'The kitten [pounced] on the toy.', 'Pounced tells what the kitten did.', 'The players [seem] tired today.', 'Seem links the players to a description of how they appear.'],
+  ['Adjective', 'Describes a noun or pronoun.', 'A [curious] fox watched from the bushes.', 'Curious describes the fox.', 'The soup tasted [salty].', 'Salty describes the soup, even though the word comes after tasted.'],
+  ['Adverb', 'Can describe a verb, an adjective, or another adverb. It can tell how, when, where, or to what degree.', 'The bus arrived [early].', 'Early tells when the bus arrived.', 'The puzzle was [extremely] tricky.', 'Extremely tells how tricky the puzzle was. It describes the adjective tricky.'],
+  ['Preposition', 'Shows how a noun or pronoun relates to another part of the sentence, often in place, time, or direction.', 'The note fell [under] the desk.', 'Under links the location of the note to the desk.', 'We will practice [after] lunch.', 'After relates the time of practice to lunch.'],
+  ['Conjunction', 'Joins words, groups of words, or clauses.', 'We brought maps [and] snacks.', 'And joins maps and snacks.', 'I wanted to play outside, [but] it was raining.', 'But joins two ideas that contrast.'],
+  ['Interjection', 'Expresses a sudden feeling or reaction.', '[Wow], that model is tall!', 'Wow expresses surprise.', '[Oops], I dropped the last puzzle piece.', 'Oops expresses a reaction to a small mistake.'],
+  ['Determiner', 'Comes before a noun to help show which one, whose, or how many. A, an, and the are determiners called articles.', 'Can you pass me [those] markers?', 'Those points out which markers are meant.', 'She picked [an] orange from the bowl.', 'An signals one orange without specifying which one.'],
+];
+
+export const grammarInContext = [
+  ['Adjective', 'We caught the [early] bus.', 'Early describes which bus we caught. In “The bus arrived early,” it tells when the bus arrived.'],
+  ['Verb', 'We will [paint] the fence tomorrow.', 'Paint tells what we will do. In “The paint dried,” paint names a thing.'],
+  ['Noun', 'Some [light] came through the window.', 'Light names what came through the window. In “Carry the light bag,” light describes the bag.'],
+  ['Pronoun', '[Those] belong to our group.', 'Those stands for the things that belong to the group. In “those markers,” those points out which markers.'],
+  ['Conjunction', 'We started cleanup [after] the bell rang.', 'After connects the main idea to a clause with a subject and verb. In “after lunch,” it is a preposition.'],
+  ['Adverb', 'The team practiced [hard] before the game.', 'Hard tells how they practiced. An adverb does not need to end in -ly.'],
+  ['Verb', 'The birds [are] quiet this morning.', 'Are links the birds to the description quiet. A verb can describe a state rather than an action.'],
+  ['Adjective', 'The movie was [funny].', 'Funny describes the movie. A word can end in -y or -ly and still be an adjective, as in “a friendly dog.”'],
+  ['Adverb', 'Nina read the instructions [carefully].', 'Carefully tells how Nina read the instructions.'],
+];
