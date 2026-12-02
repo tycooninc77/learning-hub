@@ -205,6 +205,7 @@ function mountLab(record, day, week) {
     () => record('Language Arts', 'Vocabulary: ' + word, 'completed'));
 
   const history = document.querySelector('#historyExercise');
+  mountMaliSpotlight(history, record);
   for (let offset = 0; offset < figures.length; offset++) {
     const [name, text, clue, url] = figures[(week + offset) % figures.length];
     const card = element('details');
@@ -227,6 +228,56 @@ function mountLab(record, day, week) {
     response.append(spoken);
     history.append(card);
   }
+}
+
+function mountMaliSpotlight(history, record) {
+  const card = element('details');
+  const response = element('div');
+  const trade = 'Mali’s position near trade routes helped it grow wealthy. Merchants carried gold north and salt south across the Sahara.';
+  const learning = 'Timbuktu grew as a trading city and a center of learning. Scholars there wrote and copied manuscripts about many subjects.';
+  const tradeClue = element('p', trade);
+  const learningClue = element('p', learning);
+  const sources = element('ul');
+  for (const [label, url] of [
+    ['The Met: Mali and Mansa Musa', 'https://artistproject.metmuseum.org/toah/ht/07/afu.html'],
+    ['Library of Congress: Timbuktu’s manuscripts', 'https://www.loc.gov/collections/islamic-manuscripts-from-mali/about-this-collection/'],
+  ]) {
+    const item = element('li');
+    const link = element('a', label);
+    link.href = url;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    item.append(link);
+    sources.append(item);
+  }
+  card.append(
+    element('summary', 'Heritage Spotlight: Mansa Musa and the Mali Empire'),
+    element('p', 'In the 1200s, Sundiata Keita helped establish the Mali Empire in West Africa. Mansa Musa ruled generations later. He inherited an empire that had already built power through trade.'),
+    tradeClue,
+    element('p', 'In 1324, Musa set out on a pilgrimage, a journey to a sacred place. He traveled to Mecca and stopped in Cairo, where accounts describe him giving away gold. His journey helped make Mali better known far beyond West Africa.'),
+    learningClue,
+    button('Highlight evidence about trade and learning', () => {
+      highlight(tradeClue, trade, 'gold north and salt south');
+      highlight(learningClue, learning, 'wrote and copied manuscripts');
+    }),
+    element('h4', 'Teach it back'),
+    element('p', 'If someone only knew Mansa Musa as a wealthy king, what would you tell them about Mali that they’d be missing? Use one detail about trade and one about learning.'),
+    element('p', 'Ask your listener which detail made your explanation stronger. Then say it again with that detail included.'),
+    element('h4', 'Explore the sources'),
+    sources,
+    response,
+  );
+  const done = () => record('History', 'Heritage Spotlight: Mansa Musa and Mali', 'completed');
+  reflection(response, ['Write your teach-back in your own words.'], () => {
+    spoken.disabled = true;
+    done();
+  }, 'Save written practice');
+  const spoken = button('I gave my teach-back aloud', () => {
+    response.replaceChildren(element('p', 'Spoken practice recorded.'));
+    done();
+  });
+  response.append(spoken);
+  history.prepend(card);
 }
 
 function mountThinking(record, week) {
