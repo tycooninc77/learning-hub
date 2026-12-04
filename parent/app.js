@@ -11,14 +11,14 @@ let student;
 let editing;
 let subscriptions = [];
 
-function renderParentActivities(rows) {
+export function renderParentActivities(rows, list = activityList) {
   if (!rows.length) {
     const empty = document.createElement('li');
     empty.textContent = 'No records yet.';
-    activityList.replaceChildren(empty);
+    list.replaceChildren(empty);
     return;
   }
-  activityList.replaceChildren(...rows.map(row => {
+  list.replaceChildren(...rows.map(row => {
     const item = document.createElement('li');
     const summary = document.createElement('p');
     summary.className = 'activity-summary';
