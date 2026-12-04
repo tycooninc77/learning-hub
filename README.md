@@ -4,7 +4,7 @@ The static entry points are `/`, `/studio/`, `/closet/`, and `/parent/`. Deploy 
 
 ## Data
 
-- Student Studio activity results are written to `students/{uid}/activities` with the existing four-field append-only schema. Unsent results queue in the signed-in student's browser and are retried after reconnection, reload, or a manual retry. The latest 100 shared results appear in Studio and the Parent Dashboard.
+- Student Studio activity results are written to `students/{uid}/activities` with the existing append-only schema. Word of the Day records add a `responses` map containing the word, dictionary definition, and student interpretation; older four-field records remain valid. Unsent results queue in the signed-in student's browser and are retried after reconnection, reload, or a manual retry. The latest 100 shared results appear in Studio and the Parent Dashboard.
 - Assignments use `students/{uid}/assignments`. The parent can create, edit, and remove assignments. Enter the existing student's Authentication UID in the parent dashboard at runtime. Keep account IDs, login details and backups out of the repository.
 - Studio drafts, medal streaks, closet photos and saved outfits use account-scoped browser storage. To move existing local work, export from the old pilot and import from the new app after signing in. The uploaded originals can only export where they support backups. The apps do not automatically upload free text, photos, old backups or existing local work.
 - Approved GATE formats and reusable assignment prompts are in `GATE.md`.

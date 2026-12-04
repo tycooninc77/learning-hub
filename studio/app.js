@@ -425,9 +425,10 @@ const outboxPrefix = STORE_PREFIX + 'pending:';
 let flushing = false;
 let flushAgain = false;
 
-function recordProgress(subject, skill, result) {
+function recordProgress(subject, skill, result, responses) {
   const id = crypto.randomUUID();
   const activity = { subject, skill, result };
+  if (responses) activity.responses = responses;
   try {
     localStorage.setItem(outboxPrefix + id, JSON.stringify(activity));
   } catch {

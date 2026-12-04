@@ -53,6 +53,55 @@ function reflection(container, prompts, done, title = 'Save practice', feedback)
   container.append(form);
 }
 
+export function vocabularyResponsesComplete(dictionaryDefinition, interpretiveDefinition) {
+  return Boolean(dictionaryDefinition?.trim() && interpretiveDefinition?.trim());
+}
+
+export function vocabularyActivity(word, dictionaryDefinition, interpretiveDefinition) {
+  return {
+    activityType: 'word_of_the_day',
+    word,
+    dictionaryDefinition: dictionaryDefinition.trim(),
+    interpretiveDefinition: interpretiveDefinition.trim(),
+  };
+}
+
+function vocabularyReflection(container, word, done) {
+  const form = element('form');
+  const fields = [
+    ['Dictionary Definition', 'Look up the word in a dictionary and record its definition.'],
+    ['Interpretive Definition', 'Explain what the word means in your own words.'],
+  ].map(([heading, prompt]) => {
+    const label = element('label');
+    const title = element('strong', heading);
+    const help = element('span', prompt);
+    const input = element('textarea');
+    input.rows = 3;
+    input.required = true;
+    input.setAttribute('aria-label', heading);
+    label.append(title, help, input);
+    form.append(label);
+    return input;
+  });
+  const submit = element('button', 'Complete Word of the Day');
+  const status = element('p');
+  status.setAttribute('role', 'status');
+  form.append(submit, status);
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    const [dictionaryDefinition, interpretiveDefinition] = fields.map(field => field.value);
+    if (!vocabularyResponsesComplete(dictionaryDefinition, interpretiveDefinition)) {
+      status.textContent = 'Complete both definitions before marking this assignment complete.';
+      return;
+    }
+    submit.disabled = true;
+    for (const field of fields) field.readOnly = true;
+    done(vocabularyActivity(word, dictionaryDefinition, interpretiveDefinition));
+    status.textContent = 'Word of the Day completed. Both definitions are syncing to the Parent Dashboard.';
+  });
+  container.append(form);
+}
+
 export function mountEnrichment(record) {
   const now = new Date();
   const day = Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000);
@@ -202,8 +251,9 @@ function mountLab(record, day, week) {
   previousReference.append(element('summary', 'Check the meaning'), element('p', previous[1]));
   retention.append(previousReference);
   vocab.append(element('h4', word), reference, retention);
-  reflection(vocab, ['Explain the word in your own words.', 'Use it in a new sentence.', application],
-    () => record('Language Arts', 'Vocabulary: ' + word, 'completed'));
+  vocab.append(element('p', application));
+  vocabularyReflection(vocab, word, responses =>
+    record('Language Arts', 'Vocabulary: ' + word, 'completed', responses));
 
   const history = document.querySelector('#historyExercise');
   mountHeritageCourse(document.querySelector('#heritageCourse'), record);

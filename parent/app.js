@@ -11,6 +11,42 @@ let student;
 let editing;
 let subscriptions = [];
 
+function renderParentActivities(rows) {
+  if (!rows.length) {
+    const empty = document.createElement('li');
+    empty.textContent = 'No records yet.';
+    activityList.replaceChildren(empty);
+    return;
+  }
+  activityList.replaceChildren(...rows.map(row => {
+    const item = document.createElement('li');
+    const summary = document.createElement('p');
+    summary.className = 'activity-summary';
+    summary.textContent = activityLabel(row);
+    item.append(summary);
+    const responses = row.responses;
+    if (responses?.activityType === 'word_of_the_day') {
+      const comparison = document.createElement('div');
+      comparison.className = 'definition-comparison';
+      for (const [title, value] of [
+        ['Dictionary Definition', responses.dictionaryDefinition],
+        ['Interpretive Definition', responses.interpretiveDefinition],
+      ]) {
+        const panel = document.createElement('section');
+        panel.className = 'definition-response';
+        const heading = document.createElement('h3');
+        heading.textContent = title;
+        const answer = document.createElement('p');
+        answer.textContent = typeof value === 'string' && value.trim() ? value : 'No response recorded.';
+        panel.append(heading, answer);
+        comparison.append(panel);
+      }
+      item.append(comparison);
+    }
+    return item;
+  }));
+}
+
 function resetAssignment() {
   editing = undefined;
   assignmentForm.reset();
@@ -33,7 +69,7 @@ lookup.addEventListener('submit', event => {
   }
   subscriptions = [
     watchRecords(uid, 'activities', rows => {
-      if (uid === student) renderRecords(activityList, rows, activityLabel);
+      if (uid === student) renderParentActivities(rows);
     }, report),
     watchRecords(uid, 'assignments', rows => {
       if (uid !== student) return;
