@@ -93,10 +93,10 @@ function vocabularyReflection(container, word, done) {
     const [dictionaryDefinition, interpretiveDefinition, sentenceOrStory] = fields.map(field => field.value);
     if (!vocabularyResponsesComplete(dictionaryDefinition, interpretiveDefinition)) {
       status.textContent = 'Complete both definitions before marking this assignment complete.';
-    if (!sentenceOrStory.trim()) {
-      status.textContent = 'Use the word in a sentence or short story before marking this assignment complete.';
       return;
     }
+    if (!sentenceOrStory.trim()) {
+      status.textContent = 'Use the word in a sentence or short story before marking this assignment complete.';
       return;
     }
     submit.disabled = true;
