@@ -71,6 +71,7 @@ function vocabularyReflection(container, word, done) {
   const fields = [
     ['Dictionary Definition', 'Look up the word in a dictionary and record its definition.'],
     ['Interpretive Definition', 'Explain what the word means in your own words.'],
+    ['Sentence or Short Story', 'Use the word correctly in a sentence or a short story.'],
   ].map(([heading, prompt]) => {
     const label = element('label');
     const title = element('strong', heading);
@@ -89,9 +90,13 @@ function vocabularyReflection(container, word, done) {
   form.append(submit, status);
   form.addEventListener('submit', event => {
     event.preventDefault();
-    const [dictionaryDefinition, interpretiveDefinition] = fields.map(field => field.value);
+    const [dictionaryDefinition, interpretiveDefinition, sentenceOrStory] = fields.map(field => field.value);
     if (!vocabularyResponsesComplete(dictionaryDefinition, interpretiveDefinition)) {
       status.textContent = 'Complete both definitions before marking this assignment complete.';
+    if (!sentenceOrStory.trim()) {
+      status.textContent = 'Use the word in a sentence or short story before marking this assignment complete.';
+      return;
+    }
       return;
     }
     submit.disabled = true;
