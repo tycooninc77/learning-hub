@@ -261,6 +261,8 @@
   .enrichment label,.enrichment textarea{display:block;margin:8px 0}
   .enrichment textarea{width:100%;font:inherit}
   .enrichment mark{background:#ffe58a;color:#201a12;padding:1px 2px}
+  .art-card{background:#fff;border:1px solid #e0d9ea;border-radius:16px;padding:16px;margin:12px 0;box-shadow:0 2px 8px #2b243810}
+  .art-card.locked{opacity:.72;background:#f4f1f7}.art-card h3{display:inline-block;margin:0 10px 8px 0}.art-badge{display:inline-block;border-radius:999px;padding:4px 9px;background:#e9def8;color:#563b7d;font-size:.82rem;font-weight:700}.art-prompt{font-weight:700}.art-card label{display:block;font-weight:700;margin:10px 0}.art-card textarea{display:block;width:100%;box-sizing:border-box;margin-top:5px}.art-card input[type=file]{display:block;margin-top:5px}.art-card button{margin:8px 8px 0 0}.art-card .secondary-action{background:#e8f3ef;color:#15594f}.art-preview{display:block;max-width:100%;max-height:280px;border-radius:10px;margin:8px 0}.art-status{background:#f1eafb;padding:12px;border-radius:12px}
 </style>
 <link rel="manifest" href="./app.webmanifest">
 <link rel="icon" type="image/png" href="./icon-192.png">
@@ -300,6 +302,7 @@
   <div class="layout">
     <nav class="tabs">
       <button class="tab-btn" data-tab="fluency" style="--tab-color:#FF6B4A"><span class="dot"></span>Fact Drill</button>
+      <button class="tab-btn" data-tab="multiplication" style="--tab-color:#d05b35"><span class="dot"></span>Multiplication Workshop</button>
       <button class="tab-btn" data-tab="fractions" style="--tab-color:#FF6B4A"><span class="dot"></span>Pixel Fractions</button>
       <button class="tab-btn" data-tab="robux" style="--tab-color:#E0A400"><span class="dot"></span>Robux Budget</button>
       <button class="tab-btn" data-tab="science" style="--tab-color:#1FA98C"><span class="dot"></span>Color Lab</button>
@@ -308,6 +311,7 @@
       <button class="tab-btn" data-tab="detective" style="--tab-color:#6951a7"><span class="dot"></span>Math Detective</button>
       <button class="tab-btn" data-tab="thinking-lab" style="--tab-color:#186f6b"><span class="dot"></span>Thinking Lab</button>
       <button class="tab-btn" data-tab="five-questions" style="--tab-color:#334f93"><span class="dot"></span>Five Thinking Questions</button>
+      <button class="tab-btn" data-tab="artistic" style="--tab-color:#a04b86"><span class="dot"></span>Artistic Director's Studio</button>
     </nav>
 
     <main class="page" id="pageFrame" style="--tab-color:#FF6B4A">
@@ -349,6 +353,28 @@
           <div class="tier-chip gold">🥇 Gold<br>under 1:30, no misses</div>
         </div>
         <div class="log-strip" id="logStrip"></div>
+      </section>
+      <section class="panel enrichment" id="panel-multiplication">
+        <h2 class="page-title">Multiplication Workshop</h2>
+        <p class="page-sub">Understand the patterns first, then practice a few facts without pressure.</p>
+        <div class="big-question" style="background:#fff0e8"><small style="color:#d05b35">BIG QUESTION</small>How can I figure out a multiplication fact I forget?</div>
+        <details open><summary>Build the idea with arrays and skip-counting</summary>
+          <p>Arrange objects into equal rows and columns. A 3-by-4 array shows 3 × 4 = 12 and 4 × 3 = 12, so the same fact works in either order.</p>
+          <p>Practice counting by 2s, 5s, and 10s while walking, tossing a ball, or tapping a rhythm.</p>
+        </details>
+        <details><summary>Strategic fact order</summary>
+          <ol><li>0s, 1s, 2s, 5s, and 10s</li><li>9s and their digit pattern</li><li>Square facts as anchor points</li><li>3s and 4s: double, then double again</li><li>6s, 7s, and 8s after the easier facts are secure</li></ol>
+        </details>
+        <details><summary>Strategies for the hardest facts</summary>
+          <ul><li><strong>6 × 7 = 42:</strong> 5 × 7 + 1 × 7 = 35 + 7.</li><li><strong>7 × 8 = 56:</strong> 5 × 8 + 2 × 8 = 40 + 16.</li><li><strong>8 × 6 = 48:</strong> double 6 three times: 12, 24, 48.</li><li><strong>6 × 8 = 48:</strong> split an array into two 6 × 4 rectangles: 24 + 24.</li></ul>
+        </details>
+        <details><summary>The “big six” review</summary>
+          <p>Once the easy families are known, focus on 6 × 6 = 36, 6 × 7 = 42, 6 × 8 = 48, 7 × 7 = 49, 7 × 8 = 56, and 8 × 8 = 64. These are anchors to understand and revisit—not a timed test.</p>
+        </details>
+        <details><summary>Finger strategy for 6s through 10s</summary>
+          <p>Label each hand’s fingers 6 through 10. Touch the two target fingers. Count the touching fingers and those below as tens; multiply the fingers above for the ones; then add the two parts. For 7 × 8: 50 + (3 × 2) = 56.</p>
+        </details>
+        <div class="art-status"><strong>Try it:</strong> Pick one fact you forgot today. Draw an array, explain a decomposition, or make up a short story that helps you remember it.</div>
       </section>
 
       <!-- FRACTIONS -->
@@ -462,6 +488,14 @@
           <option>History</option><option>Science</option><option>Social Studies</option><option>Literature</option>
         </select>
         <div id="thinkingExercise"></div>
+      </section>
+      <section class="panel enrichment" id="panel-artistic">
+        <h2 class="page-title">Artistic Director's Studio</h2>
+        <p class="page-sub">Optional creative work · build the visual identity for your characters and classroom</p>
+        <p class="art-status">You are the artistic director. Keep building from the teacher and student designs you already created; these assignments add detail instead of replacing your ideas.</p>
+        <p id="artisticProgress" role="status">Checking unlock progress…</p>
+        <p id="artisticStatus" role="status"></p>
+        <div id="artisticStudio"><div id="artisticAssignments"></div></div>
       </section>
     </main>
   </div>

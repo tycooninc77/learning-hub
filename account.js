@@ -112,3 +112,26 @@ export async function saveActivity(id, activity) {
 export function updateAssignment(uid, id, title, instructions) {
   return updateDoc(doc(studentCollection(uid, 'assignments'), id), { title, instructions });
 }
+
+export function watchCreative(uid, show, fail) {
+  const records = studentCollection(uid, 'creativeAssignments');
+  return onSnapshot(query(records, limit(20)), { includeMetadataChanges: true }, snapshot => {
+    if (snapshot.metadata.fromCache) return;
+    show(snapshot.docs.map(record => ({ ...record.data(), id: record.id })));
+  }, fail);
+}
+
+export function saveCreative(id, data) {
+  return setDoc(doc(studentCollection(studentId, 'creativeAssignments'), id), {
+    ...data,
+    updatedAt: serverTimestamp(),
+  }, { merge: true });
+}
+
+export function updateCreativeReview(uid, id, review) {
+  return setDoc(doc(studentCollection(uid, 'creativeAssignments'), id), {
+    parentFeedback: review.parentFeedback,
+    approved: review.approved,
+    reviewedAt: serverTimestamp(),
+  }, { merge: true });
+}

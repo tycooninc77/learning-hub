@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Parent Dashboard</title>
-<style>body{margin:0;background:#f8f4ec;color:#2b2438;font:17px system-ui}main{max-width:980px;margin:auto;padding:20px}label{display:block;margin:8px 0}input,textarea,button{font:inherit;max-width:100%}section{background:white;padding:16px;margin:14px 0;border-radius:12px}li{margin-bottom:12px;overflow-wrap:anywhere}.activity-summary{margin:0 0 8px}.definition-comparison{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.definition-response{border:1px solid #ded7e8;background:#fbf9ff;margin:0}.definition-response h3{font-size:1rem;margin:0 0 8px}.definition-response p{margin:0;white-space:pre-wrap}@media(max-width:640px){.definition-comparison{grid-template-columns:1fr}}</style>
+<style>body{margin:0;background:#f8f4ec;color:#2b2438;font:17px system-ui}main{max-width:980px;margin:auto;padding:20px}label{display:block;margin:8px 0}input,textarea,button{font:inherit;max-width:100%}section{background:white;padding:16px;margin:14px 0;border-radius:12px}li{margin-bottom:12px;overflow-wrap:anywhere}.activity-summary{margin:0 0 8px}.definition-comparison{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.definition-response{border:1px solid #ded7e8;background:#fbf9ff;margin:0}.definition-response h3{font-size:1rem;margin:0 0 8px}.definition-response p{margin:0;white-space:pre-wrap}#creativeReviews img{display:block;border-radius:10px;margin:8px 0}@media(max-width:640px){.definition-comparison{grid-template-columns:1fr}}</style>
 </head><body data-role="parent"><nav aria-label="Account" style="padding:12px;background:white;color:#292333;font:16px system-ui">
 <a href="../">Learning Hub</a> · <a href="../parent/">Parent Dashboard</a>
 <p id="accountStatus" role="status">Loading sign-in…</p>
@@ -22,4 +22,5 @@
 <label>Instructions <textarea name="instructions" required maxlength="1000"></textarea></label>
 <button>Add assignment</button> <button id="cancelEdit" type="button">Clear form</button>
 </form></section></div>
+<section><h2>Artistic Director's Studio</h2><p>Review optional creative assignments, leave feedback, and approve visual-identity iterations.</p><ul id="creativeReviews"></ul></section>
 </main><script type="module" src="../account.js"></script></body></html>

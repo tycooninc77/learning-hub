@@ -1,4 +1,5 @@
 import { mountEnrichment } from './enrichment.js';
+import { mountArtisticStudio } from './artistic.js';
 import { renderRecords, activityLabel, assignmentLabel } from "../records.js";
 import { studentId, watchRecords, saveActivity } from '../account.js';
 // ---------- browser-local storage; no Claude-specific runtime ----------
@@ -483,3 +484,4 @@ for (const [name, id, label] of [
 }
 
 mountEnrichment(recordProgress);
+mountArtisticStudio();

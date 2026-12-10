@@ -1,4 +1,4 @@
-import { watchRecords, addAssignment, updateAssignment, removeAssignment } from '../account.js';
+import { watchRecords, watchCreative, addAssignment, updateAssignment, removeAssignment, updateCreativeReview } from '../account.js';
 import { renderRecords, activityLabel, assignmentLabel } from '../records.js';
 
 const lookup = document.getElementById('studentLookup');
@@ -6,10 +6,31 @@ const assignmentForm = document.getElementById('assignmentForm');
 const status = document.getElementById('dashboardStatus');
 const activityList = document.getElementById('recentActivity');
 const assignmentList = document.getElementById('assignments');
+const creativeList = document.getElementById('creativeReviews');
 const assignmentButton = assignmentForm.querySelector('button');
 let student;
 let editing;
 let subscriptions = [];
+
+function renderCreativeReviews(rows) {
+  if (!creativeList) return;
+  if (!rows.length) { creativeList.replaceChildren(Object.assign(document.createElement('li'), { textContent: 'No creative assignments unlocked yet.' })); return; }
+  creativeList.replaceChildren(...rows.map(row => {
+    const item = document.createElement('li');
+    const title = document.createElement('h3'); title.textContent = row.title || row.assignmentId;
+    const state = document.createElement('p'); state.textContent = row.status === 'submitted' ? 'Submitted for review' : 'In progress';
+    item.append(title, state);
+    if (row.artwork) { const image = document.createElement('img'); image.src = row.artwork; image.alt = 'Student artwork'; image.style.maxWidth = '100%'; image.style.maxHeight = '260px'; item.append(image); }
+    if (row.notes) { const notes = document.createElement('p'); notes.textContent = 'Artist notes: ' + row.notes; item.append(notes); }
+    const feedback = document.createElement('textarea'); feedback.rows = 3; feedback.maxLength = 2000; feedback.placeholder = 'Feedback for the artist'; feedback.value = row.parentFeedback || '';
+    const approve = document.createElement('button'); approve.type = 'button'; approve.textContent = row.approved ? 'Approved' : 'Approve iteration';
+    approve.addEventListener('click', async () => { approve.disabled = true; try { await updateCreativeReview(student, row.id, { parentFeedback: feedback.value.trim(), approved: true }); approve.textContent = 'Approved'; } finally { approve.disabled = false; } });
+    const save = document.createElement('button'); save.type = 'button'; save.textContent = 'Save feedback';
+    save.addEventListener('click', async () => { save.disabled = true; try { await updateCreativeReview(student, row.id, { parentFeedback: feedback.value.trim(), approved: Boolean(row.approved) }); } finally { save.disabled = false; } });
+    item.append(document.createElement('br'), feedback, save, approve);
+    return item;
+  }));
+}
 
 export function renderParentActivities(rows, list = activityList) {
   if (!rows.length) {
@@ -100,6 +121,7 @@ lookup.addEventListener('submit', event => {
         assignmentList.children[index].append(' ', edit, ' ', remove);
       });
     }, report),
+    watchCreative(uid, rows => { if (uid === student) renderCreativeReviews(rows); }, report),
   ];
 });
 
