@@ -263,6 +263,19 @@
   .enrichment mark{background:#ffe58a;color:#201a12;padding:1px 2px}
   .art-card{background:#fff;border:1px solid #e0d9ea;border-radius:16px;padding:16px;margin:12px 0;box-shadow:0 2px 8px #2b243810}
   .art-card.locked{opacity:.72;background:#f4f1f7}.art-card h3{display:inline-block;margin:0 10px 8px 0}.art-badge{display:inline-block;border-radius:999px;padding:4px 9px;background:#e9def8;color:#563b7d;font-size:.82rem;font-weight:700}.art-prompt{font-weight:700}.art-card label{display:block;font-weight:700;margin:10px 0}.art-card textarea{display:block;width:100%;box-sizing:border-box;margin-top:5px}.art-card input[type=file]{display:block;margin-top:5px}.art-card button{margin:8px 8px 0 0}.art-card .secondary-action{background:#e8f3ef;color:#15594f}.art-preview{display:block;max-width:100%;max-height:280px;border-radius:10px;margin:8px 0}.art-status{background:#f1eafb;padding:12px;border-radius:12px}
+
+#multiplication-practice{margin-top:1.25rem;padding:1rem;border:1px solid #e1c5b4;border-radius:12px;background:#fffaf6;color:#30221e}
+#multiplication-practice pre{font-size:1.15rem;line-height:1.5}
+#multiplication-practice .mp-actions{display:flex;flex-wrap:wrap;gap:.5rem;margin-block:.75rem}
+#multiplication-practice button{font:inherit;min-height:42px;cursor:pointer;color:#322119;background:white;border:1px solid #8e5946;border-radius:7px;padding:.35rem .6rem}
+#multiplication-practice button[aria-pressed="true"]{color:white;background:#893c25}
+#multiplication-practice button:focus-visible{outline:3px solid #2453a2;outline-offset:2px}
+#multiplication-practice .mp-groups{display:flex;flex-wrap:wrap;gap:.5rem}
+#multiplication-practice .mp-group{border:1px solid #c48e77;border-radius:7px;padding:.45rem;flex:1 1 9rem}
+#multiplication-practice .mp-group output{display:block;min-height:1.5rem;overflow-wrap:anywhere}
+#multiplication-practice .mp-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px;width:min(100%,19rem);margin:.5rem 0}
+#multiplication-practice .mp-grid button{width:100%;min-height:36px;aspect-ratio:1;padding:0}
+#mp-feedback{min-height:1.4em;font-weight:600}
 </style>
 <link rel="manifest" href="./app.webmanifest">
 <link rel="icon" type="image/png" href="./icon-192.png">
@@ -363,7 +376,7 @@
           <p>Practice counting by 2s, 5s, and 10s while walking, tossing a ball, or tapping a rhythm.</p>
         </details>
         <details><summary>Strategic fact order</summary>
-          <ol><li>0s, 1s, 2s, 5s, and 10s</li><li>9s and their digit pattern</li><li>Square facts as anchor points</li><li>3s and 4s: double, then double again</li><li>6s, 7s, and 8s after the easier facts are secure</li></ol>
+          <ol><li>0s, 1s, 2s, 5s, and 10s</li><li>9s and their digit pattern</li><li>Square facts as anchor points</li><li>3s: double and add one group. 4s: double the 2s fact</li><li>6s, 7s, and 8s after the easier facts are secure</li></ol>
         </details>
         <details><summary>Strategies for the hardest facts</summary>
           <ul><li><strong>6 × 7 = 42:</strong> 5 × 7 + 1 × 7 = 35 + 7.</li><li><strong>7 × 8 = 56:</strong> 5 × 8 + 2 × 8 = 40 + 16.</li><li><strong>8 × 6 = 48:</strong> double 6 three times: 12, 24, 48.</li><li><strong>6 × 8 = 48:</strong> split an array into two 6 × 4 rectangles: 24 + 24.</li></ul>
@@ -375,6 +388,39 @@
           <p>Label each hand’s fingers 6 through 10. Touch the two target fingers. Count the touching fingers and those below as tens; multiply the fingers above for the ones; then add the two parts. For 7 × 8: 50 + (3 × 2) = 56.</p>
         </details>
         <div class="art-status"><strong>Try it:</strong> Pick one fact you forgot today. Draw an array, explain a decomposition, or make up a short story that helps you remember it.</div>
+        <section id="multiplication-practice" aria-labelledby="multiplication-practice-title">
+          <h3 id="multiplication-practice-title">Practice the Workshop</h3>
+          <p>Pick a skill, try a problem, then try another with different numbers.</p>
+          <details>
+            <summary>Show me a different example</summary>
+            <p>For <strong>2 × 5</strong>, make 2 groups with 5 counters in each. Put each group in its own row to make an array.</p>
+            <pre role="img" aria-label="Two rows with five dots in each row">● ● ● ● ●
+● ● ● ● ●</pre>
+            <p>Rows go across →. Columns go down ↓. Count by fives: 5, 10. So 2 × 5 = 10. None of the practice questions uses this example.</p>
+          </details>
+          <div class="mp-actions" aria-label="Choose a practice activity" role="group">
+            <button type="button" data-mp-mode="groups">1. Make Equal Groups</button>
+            <button type="button" data-mp-mode="array">2. Draw an Array</button>
+            <button type="button" data-mp-mode="match">3. Match the Equation</button>
+            <button type="button" data-mp-mode="skip">Skip-Count</button>
+            <button type="button" data-mp-mode="order">Build from a Known Fact</button>
+            <button type="button" data-mp-mode="split">Split an Array</button>
+            <button type="button" data-mp-mode="factors">Find Factor Pairs</button>
+            <button type="button" data-mp-mode="review">Big Six Review</button>
+            <button type="button" data-mp-mode="finger">Finger Strategy</button>
+          </div>
+          <p id="mp-prompt" aria-live="polite"></p>
+          <div id="mp-work"></div>
+          <div class="mp-actions">
+            <button type="button" id="mp-check">Check my work</button>
+            <button type="button" id="mp-hint">Hint</button>
+            <button type="button" id="mp-clear">Clear</button>
+            <button type="button" id="mp-next">Try another</button>
+          </div>
+          <p id="mp-feedback" role="status"></p>
+          <p><strong>Explain it:</strong> How many groups or rows are there? How many in each? Tell someone or write it on paper.</p>
+          <p><small>Practice only. No timer, grade, or submission.</small></p>
+        </section>
       </section>
 
       <!-- FRACTIONS -->
@@ -503,5 +549,6 @@
 
 </div>
 <script type="module" src="../account.js"></script>
+<script type="module" src="./multiplication-practice.js"></script>
 </body>
 </html>
