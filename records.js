@@ -1,3 +1,5 @@
+import { summarize } from './performance.js';
+
 export function renderRecords(list, records, format) {
   if (!records.length) {
     const empty = document.createElement('li');
@@ -12,10 +14,13 @@ export function renderRecords(list, records, format) {
   }));
 }
 
-export function activityLabel(record) {
+export function activityLabel(record, { includeMetrics = true } = {}) {
   const date = record.createdAt?.toDate?.().toLocaleDateString();
-  const result = record.result === 'completed' ? 'Completed' : 'Needs practice';
-  return [date, record.subject, record.skill, result].filter(Boolean).join(' · ');
+  const stats = summarize(record.performance);
+  const result = stats ? (record.performance.participation ? 'Completed' : 'Practice recorded')
+    : record.result === 'completed' ? 'Completed' : 'Needs practice';
+  const score = includeMetrics && stats?.attempted ? stats.firstCorrect + '/' + stats.attempted + ' correct first try' : '';
+  return [date, record.subject, record.skill, result, score].filter(Boolean).join(' · ');
 }
 
 export function assignmentLabel(record) {

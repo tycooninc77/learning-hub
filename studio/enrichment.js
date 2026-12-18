@@ -1,3 +1,4 @@
+import { makePractice } from '../performance.js';
 import { heritageWeeks } from './heritage-content.js';
 import { cases, listening, vocabulary, figures, readings, thinkingQuestions, grammarLessons, grammarInContext } from './enrichment-content.js';
 
@@ -24,6 +25,26 @@ function choices(container, label, options, action) {
   group.append(element('legend', label));
   for (const option of options) group.append(button(option, () => action(option)));
   container.append(group);
+}
+
+// One shared set of attention listeners, not a new listener for every round.
+const monitored = new Map();
+let attentionReady = false;
+let focused = true;
+function newPractice(container, kind) {
+  const panel = container.closest('.panel');
+  const active = () => focused && !document.hidden && Boolean(panel?.classList.contains('active'));
+  const tracker = makePractice(kind, { active: active() });
+  monitored.set(container, { tracker, active });
+  if (!attentionReady) {
+    attentionReady = true;
+    const sync = () => { for (const state of monitored.values()) state.tracker.setActive(state.active()); };
+    document.addEventListener('visibilitychange', sync);
+    window.addEventListener('blur', () => { focused = false; sync(); });
+    window.addEventListener('focus', () => { focused = true; sync(); });
+    document.querySelectorAll('.tab-btn').forEach(tab => tab.addEventListener('click', sync));
+  }
+  return tracker;
 }
 
 function reflection(container, prompts, done, title = 'Save practice', feedback) {
@@ -125,6 +146,7 @@ function mountDetective(record, day) {
 
   function openCase() {
     const item = cases[caseIndex];
+    const tracker = newPractice(container, 'detective');
     let neededCoaching = false;
     let retry = false;
 
@@ -146,14 +168,21 @@ function mountDetective(record, day) {
         status.textContent = message;
       }
 
+      function measure(stage, label, expected) {
+        tracker.question({key:caseIndex+':'+index+':'+stage, prompt:label, op:index===2?'transfer':'guided', expected});
+      }
+      measure('relationship', 'Identify the relationship', relations.indexOf(item.relation)+1);
       choices(step, 'Which relationship does the story describe?', relations, relation => {
+        tracker.attempt(relation === item.relation, relations.indexOf(relation)+1);
         if (relation !== item.relation) {
           incorrect('Read the highlighted clue. It points to ' + item.relation.toLowerCase() + '.');
           return;
         }
         status.textContent = 'You found the relationship. Which operation matches it?';
         step.replaceChildren();
+        measure('operation', 'Choose the operation', operations.indexOf(item.operation)+1);
         choices(step, 'Choose an operation', operations, operation => {
+          tracker.attempt(operation === item.operation, operations.indexOf(operation)+1);
           if (operation !== item.operation) {
             incorrect('The story shows ' + item.relation.toLowerCase() + '. Use ' + item.operation.toLowerCase() + ' for this relationship.');
             return;
@@ -168,9 +197,14 @@ function mountDetective(record, day) {
           label.append(input);
           form.append(label, element('button', 'Check answer'));
           step.replaceChildren(form);
+          measure('calculation', 'Solve the case', value);
+          input.addEventListener('input', tracker.touch);
           form.addEventListener('submit', event => {
             event.preventDefault();
-            if (Number(input.value) !== value) {
+            const submitted = input.value.trim();
+            if (!/^-?\d{1,8}$/.test(submitted)) return;
+            tracker.attempt(Number(submitted) === value, submitted);
+            if (Number(submitted) !== value) {
               incorrect('Look at the highlighted words. Use only the amounts needed to answer the question.');
               return;
             }
@@ -179,7 +213,8 @@ function mountDetective(record, day) {
               step.replaceChildren(button('Start independent check', () => showRound(2, 'Solve this without a clue first.')));
               return;
             }
-            record('Math', 'Math Detective: ' + item.operation, neededCoaching ? 'needs_practice' : 'completed');
+            record('Math', 'Math Detective: ' + item.operation, neededCoaching ? 'needs_practice' : 'completed',
+              undefined, tracker.finish(true));
             status.textContent = neededCoaching ? 'Case solved with coaching. Try again later for an independent check.' : 'Case solved. You found the relationship and verified it on a new problem.';
             step.replaceChildren(button('Open another case', () => {
               caseIndex = (caseIndex + 1) % cases.length;
@@ -204,13 +239,22 @@ function mountLab(record, day, week) {
   const controls = element('div');
   let coached = false;
   let finished = false;
+  let tracker;
+  function getTracker() {
+    if (!tracker) {
+      tracker = newPractice(panel, 'listening');
+      tracker.question({key: 'inference:'+(day % listening.length), prompt:'Choose the inference', op:'inference', expected:correct+1});
+    }
+    return tracker;
+  }
   function showPassage() {
     passage.hidden = false;
     passage.textContent = text;
   }
 
-  const reveal = button('Read the passage', showPassage);
+  const reveal = button('Read the passage', () => { getTracker(); showPassage(); });
   const listen = button('Listen to the passage', () => {
+    getTracker();
     const voice = window.speechSynthesis?.getVoices().find(voice => voice.localService && /^en\b/i.test(voice.lang));
     if (!voice) {
       showPassage();
@@ -227,6 +271,7 @@ function mountLab(record, day, week) {
   panel.append(listen, reveal, passage, status, controls);
   choices(controls, question, answers, answer => {
     if (finished) return;
+    getTracker().attempt(answer === answers[correct], answers.indexOf(answer)+1);
     if (answer !== answers[correct]) {
       coached = true;
       passage.hidden = false;
@@ -241,7 +286,8 @@ function mountLab(record, day, week) {
     reveal.disabled = true;
     controls.replaceChildren();
     reflection(controls, ['Recall the clue and explain how it supports your inference.'], () =>
-      record('Language Arts', 'Listening and inference', coached ? 'needs_practice' : 'completed'),
+      record('Language Arts', 'Listening and inference', coached ? 'needs_practice' : 'completed',
+        undefined, tracker.finish(true)),
     'Finish listening practice', 'Practice recorded. The supporting clue was “' + clue + '.”');
   });
 
@@ -409,6 +455,7 @@ function mountGrammar(record, day) {
     const start = day % bank.length;
     const questions = [...bank.slice(start), ...bank.slice(0, start)].slice(0, 6);
     let correct = 0;
+    const tracker = newPractice(practice, 'grammar');
     function showQuestion(index) {
       const [part, sentence, explanation] = questions[index];
       const options = element('div');
@@ -418,7 +465,10 @@ function mountGrammar(record, day) {
       heading.tabIndex = -1;
       practice.replaceChildren(heading, markedSentence(sentence), options, feedback);
       heading.focus();
+      tracker.question({key: 'grammar:'+title.slice(0,20)+':'+((start+index)%bank.length),
+        prompt: 'Part of speech: ' + part.toLowerCase(), op: 'grammar', expected: labels.indexOf(part)+1});
       choices(options, 'What job is the highlighted word doing?', labels, answer => {
+        tracker.attempt(answer === part, labels.indexOf(answer)+1);
         if (answer === part) correct += 1;
         feedback.textContent = (answer === part ? 'Correct. ' : 'This word is a ' + part.toLowerCase() + ' here. ') + explanation;
         const next = button(index + 1 < questions.length ? 'Next sentence' : 'See results', () => {
@@ -430,7 +480,7 @@ function mountGrammar(record, day) {
           summary.tabIndex = -1;
           practice.replaceChildren(summary, button('Practice again', () => startRound(bank, title)));
           record('Language Arts', title === 'Start a refresher round' ? 'Parts of speech refresher' : 'Parts of speech in context',
-            correct >= 5 ? 'completed' : 'needs_practice');
+            correct >= 5 ? 'completed' : 'needs_practice', undefined, tracker.finish(true));
           summary.focus();
         });
         options.replaceChildren(next);

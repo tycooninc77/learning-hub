@@ -1,5 +1,8 @@
-const root = document.querySelector('#multiplication-practice');
-if (root) {
+import { makePractice, MAX_ITEMS, summarize } from '../performance.js';
+
+export function mountMultiplicationPractice(record = () => {}) {
+  const root = document.querySelector('#multiplication-practice');
+  if (!root) return;
   const R = 6, C = 6;
   const decks = {
     groups:[[3,2],[4,2],[3,5],[5,3],[4,5],[5,4]],
@@ -17,7 +20,52 @@ if (root) {
   const prompt = $('#mp-prompt'), work = $('#mp-work'), feedback = $('#mp-feedback');
   const hint = $('#mp-hint'), check = $('#mp-check');
   const bags = {}, last = {};
-  let mode, fact, counts, cells, selected, inputs, choiceNodes;
+  const labels = {groups:'Make equal groups', array:'Draw an array', match:'Match the equation', skip:'Skip-count',
+    order:'Build from a known fact', split:'Split an array', factors:'Find factor pairs', review:'Big Six review', finger:'Finger strategy'};
+  const panel = root.closest?.('.panel');
+  let focused = true;
+  let mode, fact, counts, cells, selected, inputs, choiceNodes, tracker, practiceId, lastChecked;
+  let hasAnswer = false;
+  const active = () => !document.hidden && focused && (!panel || panel.classList.contains('active'));
+  const syncFocus = () => tracker?.setActive(active());
+  document.addEventListener?.('visibilitychange', syncFocus);
+  globalThis.window?.addEventListener('blur', () => { focused = false; syncFocus(); });
+  globalThis.window?.addEventListener('focus', () => { focused = true; syncFocus(); });
+  document.querySelectorAll?.('.tab-btn').forEach(btn => btn.addEventListener('click', syncFocus));
+  work.addEventListener('input', () => { if(active()) tracker?.touch(); });
+  work.addEventListener('click', () => { if(active()) tracker?.touch(); });
+
+  function savePractice(){
+    if (!tracker || !hasAnswer) return false;
+    const metrics = tracker.finish(false);
+    const summary = summarize(metrics);
+    if (!summary?.attempted) return false;
+    record('Math', 'Multiplication workshop: ' + labels[mode],
+      summary.firstIncorrect || summary.unattempted ? 'needs_practice' : 'completed', undefined, metrics, practiceId);
+    const status = $('#mp-save-status');
+    if (status) status.textContent = summary.attempted + ' checked problem' + (summary.attempted === 1 ? '' : 's') + ' recorded. See the sync status above.';
+    hasAnswer = false;
+    return true;
+  }
+  function newTracker(){
+    practiceId = crypto.randomUUID();
+    tracker = makePractice('workshop', {active: active()});
+    hasAnswer = false;
+  }
+  function advance(){
+    if (tracker.size >= MAX_ITEMS) { savePractice(); newTracker(); }
+    fact=nextFact();draw(true);
+  }
+  function beginProblem(){
+    const [a,b,k]=fact;
+    const expected = {
+      groups: a+' groups of '+b, array: a+' rows of '+b, match: a+' × '+b,
+      skip: String(a*b), order: [k*b,a*b].join(', '), split: [k*b,(a-k)*b,a*b].join(', '),
+      factors: 'Two distinct factor pairs of '+a, review: String(a*b), finger: [(a+b-10)*10,(10-a)*(10-b),a*b].join(', ')
+    }[mode];
+    tracker.question({key:mode+':'+fact.join('x'), prompt:prompt.textContent, op:'strategy', expected});
+    lastChecked = undefined;
+  }
   function shuffle(items) {
     const a = [...items];
     for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}
@@ -56,7 +104,7 @@ if (root) {
     p.setAttribute('role','img');
     p.setAttribute('aria-label',cut?a+' rows of '+b+' dots, divider after row '+cut:a+' rows of '+b+' dots');
   }
-  function draw(){
+  function draw(begin = false){
     const [a,b,k]=fact;
     work.replaceChildren();feedback.textContent='';inputs=[];selected=null;
     if(mode==='groups'){
@@ -124,6 +172,7 @@ if (root) {
       add('p','Count the touching fingers and those below as tens. Multiply the number of fingers above on one hand by the number above on the other hand. Then add.');
       number('Value of the tens');number('Product of the fingers above');number('Total');
     }
+    if(begin) beginProblem();
   }
   const clues={
     groups:'Count each group separately. Do they all have the same number?',
@@ -155,11 +204,24 @@ if (root) {
     if(mode==='finger')ok=value(0)===(a+b-10)*10&&value(1)===(10-a)*(10-b)&&value(2)===a*b;
     const result=mode==='factors'?'Both rectangles use '+a+' dots, and they are different.':('You got it. '+a+' × '+b+' = '+(a*b)+'.');
     feedback.textContent=ok?result:'Not quite yet. '+clues[mode];
+    const submitted = mode==='groups' ? counts.join(', ') : mode==='array' ? cells.size+' filled'
+      : mode==='match' ? selected?.join(' × ') : inputs.map((_,i)=>value(i) ?? '–').join(', ');
+    const evidence = mode==='groups' ? counts.some(n=>n>0) : mode==='array' ? cells.size>0
+      : mode==='match' ? Boolean(selected) : inputs.some((_,i)=>value(i)!==null);
+    if(evidence && active() && submitted!==lastChecked){
+      tracker.attempt(Boolean(ok), submitted);
+      lastChecked = submitted;
+      hasAnswer = true;
+    }
   });
-  hint.addEventListener('click',()=>{feedback.textContent=clues[mode];});
-  $('#mp-next').addEventListener('click',()=>{fact=nextFact();draw();});
-  $('#mp-clear').addEventListener('click',draw);
-  function select(m){mode=m;buttons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mpMode===m)));fact=nextFact();draw();}
+  hint.addEventListener('click',()=>{feedback.textContent=clues[mode]; if(active()) tracker.hint();});
+  $('#mp-next').addEventListener('click',advance);
+  $('#mp-clear').addEventListener('click',()=>draw());
+  $('#mp-save')?.addEventListener('click',()=>{
+    if(savePractice()){ newTracker(); advance(); }
+    else if($('#mp-save-status')) $('#mp-save-status').textContent = 'Check your work on at least one problem before saving.';
+  });
+  function select(m){savePractice();mode=m;newTracker();buttons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mpMode===m)));advance();}
   buttons.forEach(b=>b.addEventListener('click',()=>select(b.dataset.mpMode)));
   select('groups');
 }

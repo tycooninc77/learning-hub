@@ -1,6 +1,6 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js';
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js';
-import { collection, doc, getDocFromServer, getDocsFromServer, getFirestore, limit, onSnapshot, orderBy, query, serverTimestamp, setDoc, updateDoc, addDoc, deleteDoc } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js';
+import { collection, doc, getDocFromServer, getDocsFromServer, getFirestore, limit, onSnapshot, orderBy, query, serverTimestamp, setDoc, updateDoc, addDoc, deleteDoc, runTransaction } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js';
 import { firebaseConfig } from './firebase-config.js';
 
 const app = initializeApp(firebaseConfig);
@@ -80,10 +80,10 @@ onAuthStateChanged(auth, async user => {
   }
 });
 
-export function watchRecords(uid, name, show, fail) {
+export function watchRecords(uid, name, show, fail, { max = 100 } = {}) {
   const records = studentCollection(uid, name);
   const recent = name === "activities"
-    ? query(records, orderBy("createdAt", "desc"), limit(100))
+    ? query(records, orderBy("createdAt", "desc"), limit(max))
     : query(records, limit(100));
   return onSnapshot(recent, { includeMetadataChanges: true }, snapshot => {
     if (snapshot.metadata.fromCache) return;
@@ -126,6 +126,14 @@ export function saveCreative(id, data) {
     ...data,
     updatedAt: serverTimestamp(),
   }, { merge: true });
+}
+
+export function ensureCreativeUnlocked(id, data) {
+  const ref = doc(studentCollection(studentId, 'creativeAssignments'), id);
+  return runTransaction(db, async transaction => {
+    if ((await transaction.get(ref)).exists()) return;
+    transaction.set(ref, { ...data, updatedAt: serverTimestamp() });
+  });
 }
 
 export function updateCreativeReview(uid, id, review) {

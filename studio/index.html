@@ -177,7 +177,7 @@
   .feedback{min-height:26px;font-weight:700;margin-top:10px;}
   .feedback.good{color:var(--science);}
   .feedback.bad{color:var(--math);}
-  .tier-row{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap;}
+  .tier-row[hidden]{display:none}.tier-row{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap;}
   .tier-chip{
     flex:1;min-width:110px;text-align:center;padding:12px 8px;border-radius:12px;
     font-family:'Baloo 2';font-weight:700;font-size:13px;border:2px solid var(--binding);
@@ -331,7 +331,7 @@
       <!-- FLUENCY -->
       <section class="panel" id="panel-fluency">
         <h2 class="page-title">Fact Drill — Streak Challenge</h2>
-        <p class="page-sub">Daily · fast rounds · get quicker, not just correct</p>
+        <p class="page-sub">Daily fact practice · accuracy first · take a break whenever you need</p>
         <div class="fluency-row">
           <select class="fam" id="famSelect">
             <option value="7">×7 / ÷7</option>
@@ -347,20 +347,22 @@
           </select>
           <button class="action" id="startBtn">Start Round (15)</button>
           <button class="action ghost" id="stopBtn" style="display:none;">Stop</button>
+          <button type="button" class="action ghost" id="pauseBtn" hidden>Pause</button>
           <div class="timer-display" id="timerDisplay">0:00</div>
         </div>
         <div class="card-stage" id="cardStage">
           <div class="problem" id="problemText">Press Start!</div>
-          <input class="answer" id="answerInput" type="number" inputmode="numeric" disabled>
+          <input class="answer" id="answerInput" type="number" inputmode="numeric" aria-label="Your answer" disabled>
           <div class="frac-answer" id="fracAnswer">
-            <input class="answer" id="fracNumInput" type="number" inputmode="numeric" placeholder="num">
+            <input class="answer" id="fracNumInput" type="number" inputmode="numeric" aria-label="Numerator" placeholder="num">
             <div class="fa-line"></div>
-            <input class="answer" id="fracDenInput" type="number" inputmode="numeric" placeholder="den">
+            <input class="answer" id="fracDenInput" type="number" inputmode="numeric" aria-label="Denominator" placeholder="den">
           </div>
-          <div class="feedback" id="feedback"></div>
-          <div class="hint" id="modeHint" style="display:none;">Type the fraction in lowest terms — fill both boxes, then press Enter.</div>
+          <button class="action" id="checkRoundAnswer" type="button" hidden disabled>Check answer</button>
+          <div class="feedback" id="feedback" role="status"></div>
+          <div class="hint" id="modeHint" style="display:none;">Type the fraction in lowest terms. Fill both boxes, then tap Check answer or press Enter.</div>
         </div>
-        <div class="tier-row">
+        <div class="tier-row" id="factTiers">
           <div class="tier-chip bronze">🥉 Bronze<br>finish it</div>
           <div class="tier-chip silver">🥈 Silver<br>under 3:00</div>
           <div class="tier-chip gold">🥇 Gold<br>under 1:30, no misses</div>
@@ -416,10 +418,12 @@
             <button type="button" id="mp-hint">Hint</button>
             <button type="button" id="mp-clear">Clear</button>
             <button type="button" id="mp-next">Try another</button>
+            <button type="button" id="mp-save">Save practice</button>
           </div>
           <p id="mp-feedback" role="status"></p>
           <p><strong>Explain it:</strong> How many groups or rows are there? How many in each? Tell someone or write it on paper.</p>
-          <p><small>Practice only. No timer, grade, or submission.</small></p>
+          <p id="mp-save-status" role="status"></p>
+          <p><small>Practice at your own pace. Save a group of checked examples for your parent to review. Changing activities also saves checked practice. No speed grade.</small></p>
         </section>
       </section>
 
@@ -549,6 +553,6 @@
 
 </div>
 <script type="module" src="../account.js"></script>
-<script type="module" src="./multiplication-practice.js"></script>
+
 </body>
 </html>

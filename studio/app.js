@@ -1,4 +1,6 @@
 import { mountEnrichment } from './enrichment.js';
+import { makePractice, summarize, toStoredPerformance } from '../performance.js';
+import { mountMultiplicationPractice } from './multiplication-practice.js';
 import { mountArtisticStudio } from './artistic.js';
 import { renderRecords, activityLabel, assignmentLabel } from "../records.js";
 import { studentId, watchRecords, saveActivity } from '../account.js';
@@ -52,9 +54,11 @@ tabBtns.forEach(btn=>{
 });
 tabBtns[0].classList.add('active');
 document.getElementById('panel-fluency').classList.add('active');
+const initialTab = [...tabBtns].find(btn => location.hash === '#panel-' + btn.dataset.tab);
+initialTab?.click();
 
 // ================= FLUENCY =================
-let round = { active:false, mode:'facts', qIndex:0, total:15, mistakesThisQ:0, mistakesTotal:0, startTime:0, timerHandle:null, fam:7, a:0,b:0,op:'x', answer:0 };
+let round = { active:false, mode:'facts', qIndex:0, total:15, mistakesTotal:0, timerHandle:null, fam:7, a:0,b:0,op:'x', answer:0, paused:false };
 const problemText = document.getElementById('problemText');
 const answerInput = document.getElementById('answerInput');
 const fracAnswer = document.getElementById('fracAnswer');
@@ -65,6 +69,29 @@ const feedback = document.getElementById('feedback');
 const timerDisplay = document.getElementById('timerDisplay');
 const startBtn = document.getElementById('startBtn');
 const stopBtn = document.getElementById('stopBtn');
+const pauseBtn = document.getElementById('pauseBtn');
+const checkRoundBtn = document.getElementById('checkRoundAnswer');
+let studioFocused = true;
+function roundHasAttention(){
+  return !document.hidden && studioFocused && !round.paused
+    && document.getElementById('panel-fluency').classList.contains('active');
+}
+function syncRoundAttention(){ if(round.active) round.tracker.setActive(roundHasAttention()); }
+document.addEventListener('visibilitychange', syncRoundAttention);
+window.addEventListener('blur', () => { studioFocused = false; syncRoundAttention(); });
+window.addEventListener('focus', () => { studioFocused = true; syncRoundAttention(); });
+tabBtns.forEach(btn => btn.addEventListener('click', syncRoundAttention));
+document.getElementById('cardStage').addEventListener('input', () => {
+  if(round.active && roundHasAttention()) round.tracker.touch();
+});
+pauseBtn.addEventListener('click', () => {
+  if(!round.active) return;
+  round.paused = !round.paused;
+  syncRoundAttention();
+  pauseBtn.textContent = round.paused ? 'Resume' : 'Pause';
+  answerInput.disabled = fracNumInput.disabled = fracDenInput.disabled = checkRoundBtn.disabled = round.paused;
+  feedback.textContent = round.paused ? 'Paused. Resume when you’re ready.' : 'Resumed.';
+});
 
 function randInt(min,max){ return Math.floor(Math.random()*(max-min+1))+min; }
 
@@ -97,10 +124,18 @@ function nextProblem(){
     answerInput.value = '';
     answerInput.focus();
   }
-  round.mistakesThisQ = 0;
+  if (round.mode === 'fractions') {
+    const display = round.rawNum + '/' + round.rawDen;
+    round.tracker.question({ key: display, prompt: 'Reduce ' + display, op: 'fractions', expected: round.answerFrac.join('/') });
+  } else {
+    const op = round.op === 'x' ? 'multiply' : 'divide';
+    const key = op === 'multiply' ? [round.a, round.b].sort((a,b) => a-b).join('x') : round.a + '/' + round.b;
+    round.tracker.question({ key: op + ':' + key, prompt: problemText.textContent, op, expected: round.answer });
+  }
 }
 
 function setModeUI(mode){
+  document.getElementById('factTiers').hidden = mode !== 'facts';
   if(mode === 'fractions'){
     answerInput.style.display = 'none';
     fracAnswer.style.display = 'flex';
@@ -118,7 +153,7 @@ function fmtTime(ms){
 }
 
 function tickTimer(){
-  const elapsed = Date.now() - round.startTime;
+  const elapsed = round.tracker.elapsed();
   timerDisplay.textContent = fmtTime(elapsed);
 }
 
@@ -128,8 +163,13 @@ function beginRound(){
   if(round.mode === 'facts') round.fam = parseInt(famVal,10);
   setModeUI(round.mode);
   round.active = true; round.qIndex = 0; round.mistakesTotal = 0;
-  round.startTime = Date.now();
-  answerInput.disabled = false;
+  round.paused = false;
+  round.id = crypto.randomUUID();
+  round.tracker = makePractice(round.mode, { active: roundHasAttention() });
+  answerInput.disabled = fracNumInput.disabled = fracDenInput.disabled = checkRoundBtn.disabled = false;
+  checkRoundBtn.hidden = false;
+  pauseBtn.hidden = false;
+  pauseBtn.textContent = 'Pause';
   feedback.textContent = '';
   clearInterval(round.timerHandle);
   round.timerHandle = setInterval(tickTimer, 250);
@@ -142,6 +182,8 @@ startBtn.addEventListener('click', beginRound);
 stopBtn.addEventListener('click', ()=>{
   round.active = false;
   clearInterval(round.timerHandle);
+  pauseBtn.hidden = checkRoundBtn.hidden = true;
+  checkRoundBtn.disabled = true;
   problemText.textContent = 'Stopped — not saved.';
   feedback.textContent = 'Press Start for a fresh round when ready.';
   feedback.className = 'feedback';
@@ -154,59 +196,75 @@ stopBtn.addEventListener('click', ()=>{
   startBtn.textContent = 'Start Round (15)';
 });
 
-function checkAnswer(isCorrect){
+function checkAnswer(isCorrect, submitted){
+  if (!roundHasAttention()) return;
+  round.tracker.attempt(isCorrect, submitted);
   if(isCorrect){
     feedback.textContent = 'Nice!'; feedback.className='feedback good';
     round.qIndex++;
     if(round.qIndex >= round.total){ finishRound(); }
     else { nextProblem(); }
   } else {
-    round.mistakesThisQ++; round.mistakesTotal++;
+    round.mistakesTotal++;
     feedback.textContent = 'Try again'; feedback.className='feedback bad';
   }
 }
 
-answerInput.addEventListener('keydown', (e)=>{
-  if(e.key !== 'Enter' || !round.active || round.mode !== 'facts') return;
-  const val = parseInt(answerInput.value, 10);
-  checkAnswer(val === round.answer);
-  if(round.active) answerInput.value = '';
-});
+function checkFactAnswer(){
+  if(!round.active || !roundHasAttention() || round.mode !== 'facts') return;
+  const submitted = answerInput.value.trim();
+  if(!/^\d{1,8}$/.test(submitted)){ feedback.textContent = 'Enter a whole number first.'; return; }
+  const val = Number(submitted);
+  checkAnswer(val === round.answer, submitted);
+  if(round.active){ answerInput.value = ''; answerInput.focus(); }
+}
+answerInput.addEventListener('keydown', e=>{ if(e.key==='Enter'){ e.preventDefault(); checkFactAnswer(); } });
+checkRoundBtn.addEventListener('click', ()=>round.mode==='fractions'?checkFracAnswer():checkFactAnswer());
 
 function checkFracAnswer(){
-  if(!round.active || round.mode !== 'fractions') return;
-  const n = parseInt(fracNumInput.value, 10);
-  const d = parseInt(fracDenInput.value, 10);
-  const correct = n === round.answerFrac[0] && d === round.answerFrac[1];
-  checkAnswer(correct);
+  if(!round.active || !roundHasAttention() || round.mode !== 'fractions') return;
+  const nValue = fracNumInput.value.trim(), dValue = fracDenInput.value.trim();
+  if(!/^\d{1,8}$/.test(nValue) || !/^\d{1,8}$/.test(dValue) || Number(dValue) === 0) {
+    feedback.textContent = 'Enter a numerator and a nonzero denominator first.';
+    return;
+  }
+  const correct = Number(nValue) === round.answerFrac[0] && Number(dValue) === round.answerFrac[1];
+  checkAnswer(correct, nValue + '/' + dValue);
   if(round.active && !correct){ fracNumInput.value=''; fracDenInput.value=''; fracNumInput.focus(); }
 }
-fracNumInput.addEventListener('keydown', (e)=>{ if(e.key === 'Enter') checkFracAnswer(); });
-fracDenInput.addEventListener('keydown', (e)=>{ if(e.key === 'Enter') checkFracAnswer(); });
+fracNumInput.addEventListener('keydown', e=>{ if(e.key==='Enter'){ e.preventDefault(); checkFracAnswer(); } });
+fracDenInput.addEventListener('keydown', e=>{ if(e.key==='Enter'){ e.preventDefault(); checkFracAnswer(); } });
 
 async function finishRound(){
   round.active = false;
   clearInterval(round.timerHandle);
-  const elapsedMs = Date.now() - round.startTime;
+  const metrics = round.tracker.finish(true);
+  const elapsedMs = metrics.activeMs;
+  const { id, mode, fam, mistakesTotal } = round;
+  const score = summarize(metrics);
   const elapsedS = elapsedMs/1000;
   let tier = 'bronze';
   if(elapsedS <= 90 && round.mistakesTotal === 0) tier = 'gold';
   else if(elapsedS <= 180) tier = 'silver';
-  problemText.textContent = `Done! ${fmtTime(elapsedMs)} — ${tier.toUpperCase()}`;
-  answerInput.disabled = true;
+  problemText.textContent = 'Done! ' + score.firstCorrect + ' of ' + score.attempted + ' correct on the first try.';
+  feedback.textContent = mode === 'facts' ? fmtTime(elapsedMs) + ' active · ' + tier.toUpperCase() : 'Practice completed.';
+  pauseBtn.hidden = checkRoundBtn.hidden = true;
+  answerInput.disabled = fracNumInput.disabled = fracDenInput.disabled = checkRoundBtn.disabled = true;
   stopBtn.style.display = 'none';
   startBtn.style.display = 'inline-block';
   startBtn.textContent = 'Start Round (15)';
 
-  const log = (await storeGet('fluency-log')) || {};
-  const today = new Date().toISOString().slice(0,10);
-  const existing = log[today];
-  const rank = { bronze:1, silver:2, gold:3 };
-  if(!existing || rank[tier] > rank[existing]) log[today] = tier;
-  await storeSet('fluency-log', log);
-  renderFluencyLog(log);
-  recordProgress('Math', round.mode === 'fractions' ? 'Fraction reduction' : 'Fact family ×' + round.fam,
-    round.mistakesTotal === 0 ? 'completed' : 'needs_practice');
+  recordProgress('Math', mode === 'fractions' ? 'Fraction reduction' : 'Fact family ×' + fam,
+    mistakesTotal === 0 ? 'completed' : 'needs_practice', undefined, metrics, id);
+  if (mode === 'facts') {
+    const log = (await storeGet('fluency-log')) || {};
+    const today = new Date().toISOString().slice(0,10);
+    const existing = log[today];
+    const rank = { bronze:1, silver:2, gold:3 };
+    if(!existing || rank[tier] > rank[existing]) log[today] = tier;
+    await storeSet('fluency-log', log);
+    renderFluencyLog(log);
+  }
 }
 
 function computeStreak(log){
@@ -426,10 +484,11 @@ const outboxPrefix = STORE_PREFIX + 'pending:';
 let flushing = false;
 let flushAgain = false;
 
-function recordProgress(subject, skill, result, responses) {
-  const id = crypto.randomUUID();
+function recordProgress(subject, skill, result, responses, performance, id = crypto.randomUUID()) {
   const activity = { subject, skill, result };
   if (responses) activity.responses = responses;
+  const measured = performance && toStoredPerformance(performance);
+  if (measured) activity.performance = measured;
   try {
     localStorage.setItem(outboxPrefix + id, JSON.stringify(activity));
   } catch {
@@ -451,13 +510,20 @@ async function flushProgress() {
   flushing = true;
   try {
     const keys = Object.keys(localStorage).filter(key => key.startsWith(outboxPrefix));
+    let waiting = false;
     for (const key of keys) {
       const pending = localStorage.getItem(key);
       if (!pending) continue;
-      await saveActivity(key.slice(outboxPrefix.length), JSON.parse(pending));
-      localStorage.removeItem(key);
+      try {
+        await saveActivity(key.slice(outboxPrefix.length), JSON.parse(pending));
+        localStorage.removeItem(key);
+      } catch {
+        // Preserve failed drafts for a retry; don't let one rejected record
+        // stop unrelated progress from syncing.
+        waiting = true;
+      }
     }
-    syncStatus.textContent = 'Progress is up to date on this device.';
+    syncStatus.textContent = waiting ? 'Some progress is waiting to sync. Reconnect or try again.' : 'Progress is up to date on this device.';
   } catch {
     syncStatus.textContent = 'Progress is waiting to sync. Reconnect or try again.';
   } finally {
@@ -483,5 +549,6 @@ for (const [name, id, label] of [
   });
 }
 
+mountMultiplicationPractice(recordProgress);
 mountEnrichment(recordProgress);
 mountArtisticStudio();

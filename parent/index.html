@@ -1,5 +1,13 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Parent Dashboard</title>
-<style>body{margin:0;background:#f8f4ec;color:#2b2438;font:17px system-ui}main{max-width:980px;margin:auto;padding:20px}label{display:block;margin:8px 0}input,textarea,button{font:inherit;max-width:100%}section{background:white;padding:16px;margin:14px 0;border-radius:12px}li{margin-bottom:12px;overflow-wrap:anywhere}.activity-summary{margin:0 0 8px}.definition-comparison{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.definition-response{border:1px solid #ded7e8;background:#fbf9ff;margin:0}.definition-response h3{font-size:1rem;margin:0 0 8px}.definition-response p{margin:0;white-space:pre-wrap}#creativeReviews img{display:block;border-radius:10px;margin:8px 0}@media(max-width:640px){.definition-comparison{grid-template-columns:1fr}}</style>
+<style>body{margin:0;background:#f8f4ec;color:#2b2438;font:17px system-ui}main{max-width:980px;margin:auto;padding:20px}label{display:block;margin:8px 0}input,textarea,button{font:inherit;max-width:100%}section{background:white;padding:16px;margin:14px 0;border-radius:12px}li{margin-bottom:12px;overflow-wrap:anywhere}.activity-summary{margin:0 0 8px}.definition-comparison{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.definition-response{border:1px solid #ded7e8;background:#fbf9ff;margin:0}.definition-response h3{font-size:1rem;margin:0 0 8px}.definition-response p{margin:0;white-space:pre-wrap}#creativeReviews img{display:block;border-radius:10px;margin:8px 0}@media(max-width:640px){.definition-comparison{grid-template-columns:1fr}}.performance-table-wrap{overflow-x:auto;margin:12px 0}.performance-table-wrap table{width:100%;border-collapse:collapse;text-align:left}
+.performance-table-wrap caption{text-align:left;font-weight:700;padding:6px 0}.performance-table-wrap th,.performance-table-wrap td{padding:8px;border-bottom:1px solid #ded7e8}
+.performance-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:8px}.performance-metrics div{background:#f7f4fc;padding:8px;border-radius:6px}
+.performance-metrics dt{font-size:.9em;font-weight:650}.performance-metrics dd{margin:4px 0 0}.historical-metrics{color:#504760;font-size:.92em}
+.score-summary{background:#eee6fb;color:#30204e;padding:8px;border-radius:5px;font-weight:650;cursor:pointer}
+.score-strong{background:#dfefe7;color:#133b2b}.score-developing{background:#eee6fb;color:#30204e}.score-review{background:#fbebcf;color:#50330b}.score-unrated{background:#eeedf0;color:#332e3a}
+.analytics-thresholds fieldset{margin:12px 0}.analytics-thresholds input{width:5.5em}.analytics-thresholds summary{cursor:pointer}
+:focus-visible{outline:3px solid #54399a;outline-offset:2px}
+</style>
 </head><body data-role="parent"><nav aria-label="Account" style="padding:12px;background:white;color:#292333;font:16px system-ui">
 <a href="../">Learning Hub</a> · <a href="../parent/">Parent Dashboard</a>
 <p id="accountStatus" role="status">Loading sign-in…</p>
@@ -15,6 +23,8 @@
 <form id="studentLookup"><label>Student Firebase user ID <input name="uid" required maxlength="128" pattern="[^/]+" autocomplete="off"></label><button>Open student records</button></form>
 <p id="dashboardStatus" role="status"></p>
 <div id="records" hidden>
+<section aria-labelledby="performanceTitle"><h2 id="performanceTitle">Learning performance</h2>
+<div id="performanceOverview" aria-live="polite"></div><div id="performanceThresholds"></div></section>
 <section><h2>Recent activity</h2><ul id="recentActivity"></ul></section>
 <section><h2>Assignments</h2><ul id="assignments"></ul>
 <form id="assignmentForm">

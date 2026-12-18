@@ -1,5 +1,7 @@
 import { artisticAssignments } from './artistic-content.js';
-import { studentId, watchRecords, watchCreative, saveCreative } from '../account.js';
+import { studentId, watchRecords, watchCreative, saveCreative, ensureCreativeUnlocked } from '../account.js';
+
+import { completedSessions, artisticUnlockPlan } from './artistic-progress.js';
 
 const root = document.querySelector('#artisticStudio');
 const progress = document.querySelector('#artisticProgress');
@@ -7,16 +9,6 @@ const list = document.querySelector('#artisticAssignments');
 const status = document.querySelector('#artisticStatus');
 
 const esc = value => String(value ?? '');
-
-function completedSessions(rows) {
-  const dates = new Set();
-  for (const row of rows) {
-    if (row.result !== 'completed') continue;
-    const date = row.createdAt?.toDate?.();
-    if (date) dates.add(date.toISOString().slice(0, 10));
-  }
-  return dates.size;
-}
 
 function readFileAsDataUrl(file) {
   return new Promise((resolve, reject) => {
@@ -108,29 +100,29 @@ export function mountArtisticStudio() {
   if (!root) return;
   const savedById = new Map();
   let sessions = 0;
-  let rows = [];
+  let activitiesReady = false, portfolioReady = false;
   const today = new Date();
   const weekKey = `${today.getUTCFullYear()}-${Math.ceil((Math.floor((Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate()) - Date.UTC(today.getUTCFullYear(), 0, 1)) / 86400000) + new Date(Date.UTC(today.getUTCFullYear(), 0, 1)).getUTCDay() + 1) / 7)}`;
   const initializing = new Set();
   function render() {
-    const rawUnlocked = Math.min(artisticAssignments.length, Math.floor(sessions / 2));
-    const persisted = artisticAssignments.filter(definition => savedById.has(definition.id));
-    const thisWeekUnlocks = persisted.filter(definition => savedById.get(definition.id)?.unlockedAtWeek === weekKey).length;
-    const unlocked = Math.min(rawUnlocked, persisted.length + Math.max(0, 2 - thisWeekUnlocks));
+    const ready = activitiesReady && portfolioReady;
+    const { activeIds, toUnlock } = artisticUnlockPlan(artisticAssignments, savedById, ready ? sessions : 0, weekKey);
+    const unlocked = activeIds.size;
     const next = Math.min(artisticAssignments.length, unlocked + 1);
-    progress.textContent = unlocked >= artisticAssignments.length
-      ? `All ${artisticAssignments.length} creative assignments are unlocked.`
+    progress.textContent = !ready ? 'Checking your creative progress…'
+      : unlocked >= artisticAssignments.length ? `All ${artisticAssignments.length} creative assignments are unlocked.`
       : `${sessions} completed daily session${sessions === 1 ? '' : 's'} · ${unlocked} of ${artisticAssignments.length} unlocked · ${Math.max(0, next * 2 - sessions)} more session${next * 2 - sessions === 1 ? '' : 's'} to the next unlock.`;
-    list.replaceChildren(...artisticAssignments.map((definition, index) => card(definition, savedById.get(definition.id), index < unlocked)));
-    for (let index = persisted.length; index < unlocked; index += 1) {
-      const definition = artisticAssignments[index];
-      if (initializing.has(definition.id) || savedById.has(definition.id)) continue;
+    list.replaceChildren(...artisticAssignments.map(definition => card(definition, savedById.get(definition.id), activeIds.has(definition.id))));
+    if (!ready) return;
+    for (const definition of toUnlock) {
+      if (initializing.has(definition.id)) continue;
       initializing.add(definition.id);
-      void saveCreative(definition.id, { assignmentId: definition.id, title: definition.title, brief: definition.brief, status: 'unlocked', notes: '', artwork: '', unlockedAtWeek: weekKey })
+      void ensureCreativeUnlocked(definition.id, { assignmentId: definition.id, title: definition.title, brief: definition.brief, status: 'unlocked', notes: '', artwork: '', unlockedAtWeek: weekKey })
+        .catch(() => { status.textContent = 'Could not sync the new creative unlock. Reload to try again.'; })
         .finally(() => initializing.delete(definition.id));
     }
   }
-  watchRecords(studentId, 'activities', activityRows => { rows = activityRows; sessions = completedSessions(rows); render(); }, error => { status.textContent = 'Could not load daily learning progress (' + error.code + ').'; });
-  watchCreative(studentId, savedRows => { savedById.clear(); savedRows.forEach(row => savedById.set(row.assignmentId, row)); render(); }, error => { status.textContent = 'Could not load creative portfolio (' + error.code + ').'; });
+  watchRecords(studentId, 'activities', rows => { activitiesReady = true; sessions = completedSessions(rows); render(); }, error => { status.textContent = 'Could not load daily learning progress (' + error.code + ').'; });
+  watchCreative(studentId, savedRows => { portfolioReady = true; savedById.clear(); savedRows.forEach(row => savedById.set(row.assignmentId, row)); render(); }, error => { status.textContent = 'Could not load creative portfolio (' + error.code + ').'; });
   render();
 }
